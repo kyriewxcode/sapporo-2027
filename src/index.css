@@ -1,0 +1,269 @@
+@import "tailwindcss";
+
+/* Self-hosted Architectural Display Serif: Bodoni Moda (Variable) */
+@font-face {
+  font-family: "Bodoni Moda";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("./assets/fonts/bodoni-moda-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Bodoni Moda";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("./assets/fonts/bodoni-moda-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Self-hosted CJK Architectural Serif Subset: Noto Serif SC (Variable 400-600) */
+@font-face {
+  font-family: "Noto Serif SC Editorial";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("./assets/fonts/noto-serif-sc-editorial.woff2") format("woff2");
+}
+
+/* Self-hosted European Architectural Grotesk: Hanken Grotesk (Variable) */
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("./assets/fonts/hanken-grotesk-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("./assets/fonts/hanken-grotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Upper Dark Snow Aperture */
+  --alpine-void: #101418;
+  --alpine-snow: #F6F7F5;
+
+  /* Lower Serene Stone Canvas + Crisp Snow-Paper Sheets */
+  --folio-ground: #ECEEE8;
+  --folio-surface: #FFFFFF;
+  --folio-subtle: #F6F7F3;
+  --folio-rule: #D8DBD4;
+  --folio-rule-soft: #E9EBE6;
+
+  /* Valser Quartzite Typography */
+  --ink-primary: #171A1D;
+  --ink-secondary: #4C5459;
+  --ink-muted: #616A70;
+
+  /* Quiet Architectural Accents */
+  --glacier: #2B5972;
+  --pine: #2B5C4D;
+  --hazard: #B4342B;
+}
+
+@layer base {
+  html {
+    background-color: var(--folio-ground);
+    color: var(--ink-primary);
+    color-scheme: light;
+    font-family: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-underline-offset: 6px;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--folio-ground);
+    color: var(--ink-primary);
+    caret-color: var(--ink-primary);
+  }
+
+  ::selection {
+    background-color: #171A1D;
+    color: #F6F6F3;
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: var(--ink-primary);
+  }
+
+  button,
+  a,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Prevent jarring iOS Safari auto-zoom on mobile inputs while keeping crisp desktop sizing */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+}
+
+/* Themed Hairline Root Scrollbar */
+html::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+html::-webkit-scrollbar-track {
+  background: var(--folio-ground);
+}
+html::-webkit-scrollbar-thumb {
+  background-color: #C3C7C2;
+}
+html::-webkit-scrollbar-thumb:hover {
+  background-color: #616A70;
+}
+
+/* Monumental Editorial Serif */
+.font-editorial {
+  font-family: "Noto Serif SC Editorial", "Noto Serif SC", "Source Han Serif SC", "Bodoni Moda", "Songti SC", "STSong", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.font-numeral {
+  font-family: "Bodoni Moda", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frameless Bottom-Rule Input (Forestis / 7132 Vals editorial form discipline) */
+.folio-input {
+  background-color: transparent;
+  border-bottom: 1px solid #C9CCC5;
+  color: var(--ink-primary);
+  transition: border-color 180ms ease;
+}
+
+.folio-input::placeholder {
+  color: #616A70;
+}
+
+.folio-input:focus {
+  border-bottom-color: var(--ink-primary);
+}
+
+/* Quiet Primary Action */
+.btn-ink {
+  background-color: var(--ink-primary);
+  color: var(--folio-surface);
+  transition: opacity 180ms ease, background-color 180ms ease;
+}
+
+.btn-ink:hover:not(:disabled) {
+  background-color: #2B3136;
+}
+
+.btn-ink:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Understated Editorial Text Link Action */
+.link-editorial {
+  color: var(--ink-primary);
+  border-bottom: 1px solid rgba(23, 26, 29, 0.28);
+  padding-bottom: 2px;
+  transition: border-color 180ms ease, opacity 180ms ease;
+}
+
+.link-editorial:hover:not(:disabled) {
+  border-bottom-color: var(--ink-primary);
+}
+
+/* Slow Architectural Aperture Cross-Fade */
+@keyframes alpineApertureReveal {
+  from {
+    opacity: 0.45;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.alpine-aperture-enter {
+  animation: alpineApertureReveal 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes folioFadeIn {
+  from {
+    opacity: 0.65;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.folio-settle {
+  animation: folioFadeIn 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alpine-aperture-enter,
+  .folio-settle {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.alpine-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.alpine-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.alpine-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.alpine-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(23, 26, 29, 0.2);
+}
+.alpine-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(23, 26, 29, 0.45);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 1.5px solid var(--glacier);
+  outline-offset: 3px;
+}

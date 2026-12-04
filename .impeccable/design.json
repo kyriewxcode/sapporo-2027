@@ -1,0 +1,711 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T09:12:06.713Z",
+  "title": "Design System: 北国纪行 · Forestis Frameless Alabaster",
+  "extensions": {
+    "colorMeta": {
+      "ink-primary": {
+        "role": "primary",
+        "displayName": "Valser Charcoal",
+        "canonical": "oklch(21.6% 0.0075 248.2)",
+        "tonalRamp": [
+          "oklch(15% 0.0034 248.2)",
+          "oklch(26% 0.0049 248.2)",
+          "oklch(38% 0.0075 248.2)",
+          "oklch(50% 0.0075 248.2)",
+          "oklch(62% 0.0075 248.2)",
+          "oklch(74% 0.0075 248.2)",
+          "oklch(86% 0.0049 248.2)",
+          "oklch(95% 0.0016 248.2)"
+        ]
+      },
+      "ink-hover": {
+        "role": "primary",
+        "displayName": "Charcoal Hover",
+        "canonical": "oklch(30.9% 0.0123 243.2)",
+        "tonalRamp": [
+          "oklch(15% 0.0055 243.2)",
+          "oklch(26% 0.008 243.2)",
+          "oklch(38% 0.0123 243.2)",
+          "oklch(50% 0.0123 243.2)",
+          "oklch(62% 0.0123 243.2)",
+          "oklch(74% 0.0123 243.2)",
+          "oklch(86% 0.008 243.2)",
+          "oklch(95% 0.0027 243.2)"
+        ]
+      },
+      "glacier": {
+        "role": "secondary",
+        "displayName": "Glacier Steel",
+        "canonical": "oklch(44.3% 0.065 234.6)",
+        "tonalRamp": [
+          "oklch(15% 0.0293 234.6)",
+          "oklch(26% 0.0423 234.6)",
+          "oklch(38% 0.065 234.6)",
+          "oklch(50% 0.065 234.6)",
+          "oklch(62% 0.065 234.6)",
+          "oklch(74% 0.065 234.6)",
+          "oklch(86% 0.0423 234.6)",
+          "oklch(95% 0.0143 234.6)"
+        ]
+      },
+      "glacier-dot": {
+        "role": "secondary",
+        "displayName": "Aperture Glacier",
+        "canonical": "oklch(62.1% 0.0825 232.7)",
+        "tonalRamp": [
+          "oklch(15% 0.0371 232.7)",
+          "oklch(26% 0.0536 232.7)",
+          "oklch(38% 0.0825 232.7)",
+          "oklch(50% 0.0825 232.7)",
+          "oklch(62% 0.0825 232.7)",
+          "oklch(74% 0.0825 232.7)",
+          "oklch(86% 0.0536 232.7)",
+          "oklch(95% 0.0181 232.7)"
+        ]
+      },
+      "pine": {
+        "role": "secondary",
+        "displayName": "Subalpine Pine",
+        "canonical": "oklch(43.6% 0.0593 171.2)",
+        "tonalRamp": [
+          "oklch(15% 0.0267 171.2)",
+          "oklch(26% 0.0385 171.2)",
+          "oklch(38% 0.0593 171.2)",
+          "oklch(50% 0.0593 171.2)",
+          "oklch(62% 0.0593 171.2)",
+          "oklch(74% 0.0593 171.2)",
+          "oklch(86% 0.0385 171.2)",
+          "oklch(95% 0.013 171.2)"
+        ]
+      },
+      "pine-dot": {
+        "role": "secondary",
+        "displayName": "Aperture Pine",
+        "canonical": "oklch(62.9% 0.082 168.7)",
+        "tonalRamp": [
+          "oklch(15% 0.0369 168.7)",
+          "oklch(26% 0.0533 168.7)",
+          "oklch(38% 0.082 168.7)",
+          "oklch(50% 0.082 168.7)",
+          "oklch(62% 0.082 168.7)",
+          "oklch(74% 0.082 168.7)",
+          "oklch(86% 0.0533 168.7)",
+          "oklch(95% 0.018 168.7)"
+        ]
+      },
+      "hazard": {
+        "role": "tertiary",
+        "displayName": "Signal Vermilion",
+        "canonical": "oklch(51.7% 0.1661 28.3)",
+        "tonalRamp": [
+          "oklch(15% 0.0747 28.3)",
+          "oklch(26% 0.108 28.3)",
+          "oklch(38% 0.1661 28.3)",
+          "oklch(50% 0.1661 28.3)",
+          "oklch(62% 0.1661 28.3)",
+          "oklch(74% 0.1661 28.3)",
+          "oklch(86% 0.108 28.3)",
+          "oklch(95% 0.0365 28.3)"
+        ]
+      },
+      "hazard-ink": {
+        "role": "tertiary",
+        "displayName": "Deep Vermilion Ink",
+        "canonical": "oklch(46.8% 0.1525 28.4)",
+        "tonalRamp": [
+          "oklch(15% 0.0686 28.4)",
+          "oklch(26% 0.0991 28.4)",
+          "oklch(38% 0.1525 28.4)",
+          "oklch(50% 0.1525 28.4)",
+          "oklch(62% 0.1525 28.4)",
+          "oklch(74% 0.1525 28.4)",
+          "oklch(86% 0.0991 28.4)",
+          "oklch(95% 0.0335 28.4)"
+        ]
+      },
+      "hazard-coral": {
+        "role": "tertiary",
+        "displayName": "Aperture Coral",
+        "canonical": "oklch(83.9% 0.0889 25.9)",
+        "tonalRamp": [
+          "oklch(15% 0.04 25.9)",
+          "oklch(26% 0.0578 25.9)",
+          "oklch(38% 0.0889 25.9)",
+          "oklch(50% 0.0889 25.9)",
+          "oklch(62% 0.0889 25.9)",
+          "oklch(74% 0.0889 25.9)",
+          "oklch(86% 0.0578 25.9)",
+          "oklch(95% 0.0196 25.9)"
+        ]
+      },
+      "hazard-rule": {
+        "role": "tertiary",
+        "displayName": "Blush Hairline",
+        "canonical": "oklch(87.7% 0.0239 27.4)",
+        "tonalRamp": [
+          "oklch(15% 0.0108 27.4)",
+          "oklch(26% 0.0155 27.4)",
+          "oklch(38% 0.0239 27.4)",
+          "oklch(50% 0.0239 27.4)",
+          "oklch(62% 0.0239 27.4)",
+          "oklch(74% 0.0239 27.4)",
+          "oklch(86% 0.0155 27.4)",
+          "oklch(95% 0.0053 27.4)"
+        ]
+      },
+      "alpine-void": {
+        "role": "neutral",
+        "displayName": "Alpine Basalt Void",
+        "canonical": "oklch(18.9% 0.0103 248.4)",
+        "tonalRamp": [
+          "oklch(15% 0.0046 248.4)",
+          "oklch(26% 0.0067 248.4)",
+          "oklch(38% 0.0103 248.4)",
+          "oklch(50% 0.0103 248.4)",
+          "oklch(62% 0.0103 248.4)",
+          "oklch(74% 0.0103 248.4)",
+          "oklch(86% 0.0067 248.4)",
+          "oklch(95% 0.0023 248.4)"
+        ]
+      },
+      "alpine-snow": {
+        "role": "neutral",
+        "displayName": "Snow Ink",
+        "canonical": "oklch(97.5% 0.0028 128.5)",
+        "tonalRamp": [
+          "oklch(15% 0.0013 128.5)",
+          "oklch(26% 0.0018 128.5)",
+          "oklch(38% 0.0028 128.5)",
+          "oklch(50% 0.0028 128.5)",
+          "oklch(62% 0.0028 128.5)",
+          "oklch(74% 0.0028 128.5)",
+          "oklch(86% 0.0018 128.5)",
+          "oklch(95% 0.0006 128.5)"
+        ]
+      },
+      "folio-ground": {
+        "role": "neutral",
+        "displayName": "Alabaster Ground",
+        "canonical": "oklch(97.2% 0.004 106.5)",
+        "tonalRamp": [
+          "oklch(15% 0.0018 106.5)",
+          "oklch(26% 0.0026 106.5)",
+          "oklch(38% 0.004 106.5)",
+          "oklch(50% 0.004 106.5)",
+          "oklch(62% 0.004 106.5)",
+          "oklch(74% 0.004 106.5)",
+          "oklch(86% 0.0026 106.5)",
+          "oklch(95% 0.0009 106.5)"
+        ]
+      },
+      "folio-surface": {
+        "role": "neutral",
+        "displayName": "Warm Alabaster Sheet",
+        "canonical": "oklch(99.1% 0.0026 106.4)",
+        "tonalRamp": [
+          "oklch(15% 0.0012 106.4)",
+          "oklch(26% 0.0017 106.4)",
+          "oklch(38% 0.0026 106.4)",
+          "oklch(50% 0.0026 106.4)",
+          "oklch(62% 0.0026 106.4)",
+          "oklch(74% 0.0026 106.4)",
+          "oklch(86% 0.0017 106.4)",
+          "oklch(95% 0.0006 106.4)"
+        ]
+      },
+      "folio-subtle": {
+        "role": "neutral",
+        "displayName": "Quiet Alabaster Tint",
+        "canonical": "oklch(94.8% 0.0066 106.5)",
+        "tonalRamp": [
+          "oklch(15% 0.003 106.5)",
+          "oklch(26% 0.0043 106.5)",
+          "oklch(38% 0.0066 106.5)",
+          "oklch(50% 0.0066 106.5)",
+          "oklch(62% 0.0066 106.5)",
+          "oklch(74% 0.0066 106.5)",
+          "oklch(86% 0.0043 106.5)",
+          "oklch(95% 0.0015 106.5)"
+        ]
+      },
+      "folio-rule": {
+        "role": "neutral",
+        "displayName": "Structural Hairline",
+        "canonical": "oklch(90% 0.0083 121.6)",
+        "tonalRamp": [
+          "oklch(15% 0.0037 121.6)",
+          "oklch(26% 0.0054 121.6)",
+          "oklch(38% 0.0083 121.6)",
+          "oklch(50% 0.0083 121.6)",
+          "oklch(62% 0.0083 121.6)",
+          "oklch(74% 0.0083 121.6)",
+          "oklch(86% 0.0054 121.6)",
+          "oklch(95% 0.0018 121.6)"
+        ]
+      },
+      "folio-rule-mid": {
+        "role": "neutral",
+        "displayName": "Chapter Hairline",
+        "canonical": "oklch(91.6% 0.007 124.5)",
+        "tonalRamp": [
+          "oklch(15% 0.0032 124.5)",
+          "oklch(26% 0.0046 124.5)",
+          "oklch(38% 0.007 124.5)",
+          "oklch(50% 0.007 124.5)",
+          "oklch(62% 0.007 124.5)",
+          "oklch(74% 0.007 124.5)",
+          "oklch(86% 0.0046 124.5)",
+          "oklch(95% 0.0015 124.5)"
+        ]
+      },
+      "folio-rule-quiet": {
+        "role": "neutral",
+        "displayName": "Quiet Row Hairline",
+        "canonical": "oklch(92.8% 0.0083 121.6)",
+        "tonalRamp": [
+          "oklch(15% 0.0037 121.6)",
+          "oklch(26% 0.0054 121.6)",
+          "oklch(38% 0.0083 121.6)",
+          "oklch(50% 0.0083 121.6)",
+          "oklch(62% 0.0083 121.6)",
+          "oklch(74% 0.0083 121.6)",
+          "oklch(86% 0.0054 121.6)",
+          "oklch(95% 0.0018 121.6)"
+        ]
+      },
+      "folio-rule-soft": {
+        "role": "neutral",
+        "displayName": "Soft Internal Hairline",
+        "canonical": "oklch(93.7% 0.007 124.5)",
+        "tonalRamp": [
+          "oklch(15% 0.0032 124.5)",
+          "oklch(26% 0.0046 124.5)",
+          "oklch(38% 0.007 124.5)",
+          "oklch(50% 0.007 124.5)",
+          "oklch(62% 0.007 124.5)",
+          "oklch(74% 0.007 124.5)",
+          "oklch(86% 0.0046 124.5)",
+          "oklch(95% 0.0015 124.5)"
+        ]
+      },
+      "input-rule": {
+        "role": "neutral",
+        "displayName": "Input Baseline Rule",
+        "canonical": "oklch(84.1% 0.0101 125.7)",
+        "tonalRamp": [
+          "oklch(15% 0.0045 125.7)",
+          "oklch(26% 0.0066 125.7)",
+          "oklch(38% 0.0101 125.7)",
+          "oklch(50% 0.0101 125.7)",
+          "oklch(62% 0.0101 125.7)",
+          "oklch(74% 0.0101 125.7)",
+          "oklch(86% 0.0066 125.7)",
+          "oklch(95% 0.0022 125.7)"
+        ]
+      },
+      "scrollbar-thumb": {
+        "role": "neutral",
+        "displayName": "Hairline Scrollbar Thumb",
+        "canonical": "oklch(82.5% 0.0082 139.4)",
+        "tonalRamp": [
+          "oklch(15% 0.0037 139.4)",
+          "oklch(26% 0.0053 139.4)",
+          "oklch(38% 0.0082 139.4)",
+          "oklch(50% 0.0082 139.4)",
+          "oklch(62% 0.0082 139.4)",
+          "oklch(74% 0.0082 139.4)",
+          "oklch(86% 0.0053 139.4)",
+          "oklch(95% 0.0018 139.4)"
+        ]
+      },
+      "control-rule": {
+        "role": "neutral",
+        "displayName": "Unchecked Control Rule",
+        "canonical": "oklch(74.4% 0.0106 155)",
+        "tonalRamp": [
+          "oklch(15% 0.0048 155)",
+          "oklch(26% 0.0069 155)",
+          "oklch(38% 0.0106 155)",
+          "oklch(50% 0.0106 155)",
+          "oklch(62% 0.0106 155)",
+          "oklch(74% 0.0106 155)",
+          "oklch(86% 0.0069 155)",
+          "oklch(95% 0.0023 155)"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "oklch(44.1% 0.0131 235.1)",
+        "tonalRamp": [
+          "oklch(15% 0.0059 235.1)",
+          "oklch(26% 0.0085 235.1)",
+          "oklch(38% 0.0131 235.1)",
+          "oklch(50% 0.0131 235.1)",
+          "oklch(62% 0.0131 235.1)",
+          "oklch(74% 0.0131 235.1)",
+          "oklch(86% 0.0085 235.1)",
+          "oklch(95% 0.0029 235.1)"
+        ]
+      },
+      "ink-control": {
+        "role": "neutral",
+        "displayName": "Mid-Slate Control Ink",
+        "canonical": "oklch(46.3% 0.014 240.2)",
+        "tonalRamp": [
+          "oklch(15% 0.0063 240.2)",
+          "oklch(26% 0.0091 240.2)",
+          "oklch(38% 0.014 240.2)",
+          "oklch(50% 0.014 240.2)",
+          "oklch(62% 0.014 240.2)",
+          "oklch(74% 0.014 240.2)",
+          "oklch(86% 0.0091 240.2)",
+          "oklch(95% 0.0031 240.2)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Fog Ink",
+        "canonical": "oklch(51.9% 0.0146 236.9)",
+        "tonalRamp": [
+          "oklch(15% 0.0066 236.9)",
+          "oklch(26% 0.0095 236.9)",
+          "oklch(38% 0.0146 236.9)",
+          "oklch(50% 0.0146 236.9)",
+          "oklch(62% 0.0146 236.9)",
+          "oklch(74% 0.0146 236.9)",
+          "oklch(86% 0.0095 236.9)",
+          "oklch(95% 0.0032 236.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Aperture Date (Desktop)",
+        "purpose": "Monumental 116px Bodoni Moda active-day date centered over the 100svh snow aperture."
+      },
+      "display-mobile": {
+        "displayName": "Aperture Date (Mobile)",
+        "purpose": "66px Bodoni Moda active-day date sized for compact 390px mobile snow viewports."
+      },
+      "numeral-flight": {
+        "displayName": "Flight Time (Desktop)",
+        "purpose": "54px tabular Bodoni Moda departure and arrival times on Cathay Pacific flight manifests."
+      },
+      "numeral-flight-mobile": {
+        "displayName": "Flight Time (Mobile)",
+        "purpose": "38px tabular Bodoni Moda departure and arrival times on narrow mobile screens."
+      },
+      "headline": {
+        "displayName": "View H1 (Desktop)",
+        "purpose": "46px regular-weight Noto Serif SC Editorial page titles opening Wishlist, Vault, and Checklist."
+      },
+      "headline-mobile": {
+        "displayName": "View H1 (Mobile)",
+        "purpose": "36px regular-weight Noto Serif SC Editorial page titles on mobile viewports."
+      },
+      "chapter": {
+        "displayName": "Day Chapter H2",
+        "purpose": "32px desktop Timeline day chapter heading introducing each full date on the alabaster folio."
+      },
+      "hero-theme": {
+        "displayName": "Hero Day Theme & Archive H2",
+        "purpose": "30px Noto Serif SC Editorial centered hero day title and Vault boarding archive section heading."
+      },
+      "numeral-axis": {
+        "displayName": "Timeline Axis & Gallery H2",
+        "purpose": "28px desktop left-axis itinerary timestamps in Bodoni Moda and curated bottom gallery H2."
+      },
+      "numeral-ledger": {
+        "displayName": "Ledger & Code Numeral",
+        "purpose": "26px Bodoni Moda checklist progress fractions, Vault confirmation codes, flight leg indices, and mobile chapter H2."
+      },
+      "title-lg": {
+        "displayName": "Modal & Voucher Title",
+        "purpose": "24px editorial titles across all four modals, Vault reservation headings, empty-day states, and mobile axis times."
+      },
+      "title": {
+        "displayName": "Entry & Flight Code Title",
+        "purpose": "22px timeline item H3s, flight numbers (CX580), Checklist column H2s, slide-over drawer H2, and desktop gossamer day dates."
+      },
+      "title-sm": {
+        "displayName": "Plate & Hero Mobile Title",
+        "purpose": "20px Wishlist photography plate titles, mobile hero day theme, and checklist completion percentage."
+      },
+      "numeral-meta": {
+        "displayName": "Saved Flight Meta & Counts",
+        "purpose": "19px Bodoni Moda PNR/seat/gate values, Wishlist inline summary counts, and mobile gossamer day dates."
+      },
+      "title-compact": {
+        "displayName": "Gallery Plate H3",
+        "purpose": "18px editorial titles on Timeline bottom curated gallery plates and mobile inline theme editing."
+      },
+      "numeral-inline": {
+        "displayName": "Sticky Date & Inline Code",
+        "purpose": "17px Bodoni Moda dates in the sticky chapter bar, inline booking codes, and shared day note / backup subheadings."
+      },
+      "brand": {
+        "displayName": "Brand Wordmark (Desktop)",
+        "purpose": "16px wide-tracked Noto Serif SC Editorial wordmark in the floating top bar, drawer titles, and reservation date ranges."
+      },
+      "brand-mobile": {
+        "displayName": "Brand Wordmark (Mobile)",
+        "purpose": "15px mobile top-bar wordmark and traveler nickname modal fields."
+      },
+      "body": {
+        "displayName": "Editorial Body & Input",
+        "purpose": "13.5px (13px–14px cluster) Hanken Grotesk + CJK sans prose, advisories, notes, and frameless .folio-input text."
+      },
+      "action": {
+        "displayName": "Button & Filter Action",
+        "purpose": "12.5px tracked controls across .btn-ink buttons, .link-editorial triggers, pure-text filters, memos, and toasts."
+      },
+      "label": {
+        "displayName": "Metadata & Micro Label",
+        "purpose": "11.5px (11px–12px cluster) form field keys, timezones, attribution, mobile bottom nav, and gossamer day tags."
+      }
+    },
+    "shadows": [
+      {
+        "name": "surface-elevation",
+        "value": "none",
+        "purpose": "Main alabaster entries, flight manifests, photography plates, modals, and drawer carry zero box-shadow; separation uses 1px horizontal hairlines and #F6F6F3-to-#FCFCFA overlay stepping."
+      },
+      {
+        "name": "topbar-aperture-shadow",
+        "value": "0 1px 12px rgba(12, 16, 20, 0.48)",
+        "purpose": "Quiet text-shadow applied strictly to the transparent floating 68px header while positioned over bright sky areas of #alpine-aperture."
+      },
+      {
+        "name": "aperture-date-shadow",
+        "value": "drop-shadow(0 2px 24px rgba(10, 14, 18, 0.5))",
+        "purpose": "Diffuse optical separation behind the 116px/66px Bodoni Moda hero date over winter snow photography."
+      },
+      {
+        "name": "aperture-theme-shadow",
+        "value": "drop-shadow(0 2px 18px rgba(10, 14, 18, 0.55))",
+        "purpose": "Diffuse optical separation behind the centered Noto Serif SC Editorial day theme over winter snow."
+      },
+      {
+        "name": "backdrop-chrome-subtle",
+        "value": "blur(4px)",
+        "purpose": "Backdrop blur (backdrop-blur-xs) for modal scrims (#101418/50), slide-over drawer scrim (#101418/45), and circular 32px plate heart buttons (#101418/40)."
+      },
+      {
+        "name": "backdrop-chrome-sticky",
+        "value": "blur(12px)",
+        "purpose": "Backdrop blur (backdrop-blur-md) on the scrolled frosted alabaster top bar (#F6F6F3/98), sticky day chapter bar (#F6F6F3/95), and mobile fixed bottom bar (#F6F6F3/96)."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px #F6F6F3, 0 0 0 4.5px #2B5972",
+        "purpose": "Equivalent representation of the universal 1.5px solid var(--glacier) focus-visible outline with 3px offset across interactive controls."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-editorial",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Slow architectural exponential-out easing curve driving snow aperture reveals and day-chapter folio transitions."
+      },
+      {
+        "name": "duration-action",
+        "value": "180ms ease",
+        "purpose": "Crisp hover and focus transitions for .btn-ink, .link-editorial bottom rules, and .folio-input baselines."
+      },
+      {
+        "name": "duration-chrome",
+        "value": "300ms",
+        "purpose": "Transparent-to-alabaster top-bar scroll crossfade and 1px checklist progress thread width fills."
+      },
+      {
+        "name": "duration-folio-settle",
+        "value": "320ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "folioFadeIn entrance (opacity 0.65 to 1, translateY 6px to 0) when switching active itinerary days."
+      },
+      {
+        "name": "duration-plate-zoom",
+        "value": "700ms ease-out",
+        "purpose": "Gentle scale(1.035) to scale(1.04) hover zoom on unframed 16:10 photography plates."
+      },
+      {
+        "name": "duration-aperture",
+        "value": "900ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "alpineApertureReveal full-bleed snow photograph cross-fade (opacity 0.45 to 1, scale 1.03 to 1) on day switch."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Disables alpineApertureReveal and folioFadeIn animations and collapses all transition durations under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "folio-max",
+        "value": "980px"
+      },
+      {
+        "name": "vault-max",
+        "value": "1040px"
+      },
+      {
+        "name": "checklist-max",
+        "value": "1120px"
+      },
+      {
+        "name": "wishlist-max",
+        "value": "1240px"
+      },
+      {
+        "name": "header-max",
+        "value": "1360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Quiet Ink Primary Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Sharp 0px Valser Charcoal primary commit action used sparingly once per view or dialog.",
+      "html": "<div class=\"ds-btn-row\"><button type=\"button\" class=\"ds-btn-ink\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg><span>添加行程</span></button><button type=\"button\" class=\"ds-btn-ink\" disabled><span>已禁用</span></button></div>",
+      "css": ".ds-btn-row { display: inline-flex; gap: 12px; align-items: center; } .ds-btn-ink { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--ink-primary, #171A1D); color: var(--folio-surface, #FCFCFA); border: none; border-radius: 0; font-family: 'Hanken Grotesk', 'PingFang SC', sans-serif; font-size: 12.5px; font-weight: 400; letter-spacing: 0.1em; cursor: pointer; transition: opacity 180ms ease, background-color 180ms ease; } .ds-btn-ink:hover:not(:disabled) { background: #2B3136; } .ds-btn-ink:focus-visible { outline: 1.5px solid var(--glacier, #2B5972); outline-offset: 3px; } .ds-btn-ink:disabled { opacity: 0.35; cursor: not-allowed; } .ds-icon { width: 14px; height: 14px; flex-shrink: 0; }"
+    },
+    {
+      "name": "Editorial Underlined Link Action",
+      "kind": "button",
+      "refersTo": "link-editorial",
+      "description": "Frameless text trigger with a resting 1px translucent ink underline that sharpens to solid charcoal on hover.",
+      "html": "<div class=\"ds-link-row\"><button type=\"button\" class=\"ds-link-editorial\">+ 排入 12/31</button><a href=\"#map\" class=\"ds-link-editorial\"><span>地图</span><svg class=\"ds-link-ext\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" aria-hidden=\"true\"><path d=\"M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/></svg></a></div>",
+      "css": ".ds-link-row { display: inline-flex; align-items: center; gap: 20px; } .ds-link-editorial { display: inline-flex; align-items: center; gap: 4px; padding: 0 0 2px 0; background: transparent; border: none; border-bottom: 1px solid rgba(23, 26, 29, 0.28); border-radius: 0; color: var(--ink-primary, #171A1D); font-family: 'Hanken Grotesk', 'PingFang SC', sans-serif; font-size: 12.5px; letter-spacing: 0.08em; text-decoration: none; cursor: pointer; transition: border-color 180ms ease, opacity 180ms ease; } .ds-link-editorial:hover { border-bottom-color: var(--ink-primary, #171A1D); } .ds-link-editorial:focus-visible { outline: 1.5px solid var(--glacier, #2B5972); outline-offset: 3px; } .ds-link-ext { width: 12px; height: 12px; opacity: 0.6; }"
+    },
+    {
+      "name": "Frameless Bottom-Rule Input",
+      "kind": "input",
+      "refersTo": "input-folio",
+      "description": "Forestis / 7132 Vals borderless field ruled solely by a 1px bottom hairline that sharpens to Valser Charcoal on focus.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-folio-pnr\">国泰预订码 PNR</label><input id=\"ds-folio-pnr\" type=\"text\" class=\"ds-folio-input\" placeholder=\"如 6K9P2L\" value=\"6K9P2L\" /></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; width: 260px; } .ds-field-label { font-family: 'Hanken Grotesk', 'PingFang SC', sans-serif; font-size: 11.5px; letter-spacing: 0.08em; color: var(--ink-muted, #616A70); } .ds-folio-input { width: 100%; padding: 8px 0; background: transparent; border: none; border-bottom: 1px solid #C9CCC5; border-radius: 0; color: var(--ink-primary, #171A1D); caret-color: var(--ink-primary, #171A1D); font-family: 'Hanken Grotesk', 'PingFang SC', sans-serif; font-size: 13.5px; transition: border-color 180ms ease; } .ds-folio-input::placeholder { color: var(--ink-muted, #616A70); } .ds-folio-input:focus { border-bottom-color: var(--ink-primary, #171A1D); outline: none; } .ds-folio-input:focus-visible { outline: 1.5px solid var(--glacier, #2B5972); outline-offset: 3px; }"
+    },
+    {
+      "name": "Pure-Text Filter Bar & Dual-Partner Switcher",
+      "kind": "chip",
+      "refersTo": "link-editorial",
+      "description": "Borderless underlined filter toggles paired with the Glacier/Pine circular-dot traveler perspective switcher.",
+      "html": "<div class=\"ds-filter-stack\"><div class=\"ds-partner-row\" role=\"group\" aria-label=\"切换当前编辑身份\"><button type=\"button\" class=\"ds-partner-item ds-partner-active\"><span class=\"ds-dot-a\"></span><span>Xiuzhi</span></button><span class=\"ds-slash\" aria-hidden=\"true\">/</span><button type=\"button\" class=\"ds-partner-item\"><span class=\"ds-dot-b\"></span><span>Xin</span></button></div><div class=\"ds-filter-row\"><button type=\"button\" class=\"ds-filter ds-filter-active\">全部候选</button><button type=\"button\" class=\"ds-filter\">双方心动 (5)</button><button type=\"button\" class=\"ds-filter\">小樽</button><button type=\"button\" class=\"ds-filter\">温泉</button></div></div>",
+      "css": ".ds-filter-stack { display: flex; flex-direction: column; gap: 12px; font-family: 'Hanken Grotesk', 'PingFang SC', sans-serif; } .ds-partner-row { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 0.06em; } .ds-partner-item { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; border: none; background: transparent; color: #525A60; cursor: pointer; transition: color 180ms ease; } .ds-partner-item:hover { color: var(--ink-primary, #171A1D); } .ds-partner-active { color: var(--ink-primary, #171A1D); font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; } .ds-slash { color: rgba(82, 90, 96, 0.55); } .ds-dot-a { width: 6px; height: 6px; border-radius: 9999px; background: #4F8FB0; } .ds-dot-b { width: 6px; height: 6px; border-radius: 9999px; background: #529980; } .ds-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; font-size: 12.5px; letter-spacing: 0.08em; } .ds-filter { padding: 0 0 4px 0; border: none; border-bottom: 1px solid transparent; background: transparent; color: var(--ink-muted, #616A70); cursor: pointer; transition: color 180ms ease, border-color 180ms ease; } .ds-filter:hover { color: var(--ink-primary, #171A1D); } .ds-filter-active { border-bottom-color: var(--ink-primary, #171A1D); color: var(--ink-primary, #171A1D); font-weight: 500; } .ds-partner-item:focus-visible, .ds-filter:focus-visible { outline: 1.5px solid var(--glacier, #2B5972); outline-offset: 3px; }"
+    },
+    {
+      "name": "Adaptive Editorial Top Navigation",
+      "kind": "nav",
+      "refersTo": "nav-topbar",
+      "description": "68px scrolled alabaster top bar with boxless HokkaidoMark, pure-text centered tabs with 1px active rule, and borderless partner/sync controls.",
+      "html": "<header class=\"ds-topbar\"><div class=\"ds-brand\"><svg class=\"ds-mark\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M2.5 18.5L12 5.5L21.5 18.5\" stroke=\"#171A1D\" stroke-width=\"1.2\"/><path d=\"M12 5.5V18.5\" stroke=\"#171A1D\" stroke-width=\"0.85\" stroke-opacity=\"0.4\"/><circle cx=\"12\" cy=\"15.5\" r=\"1.8\" fill=\"#B4342B\"/></svg><span class=\"ds-brand-text\">北国纪行</span></div><nav class=\"ds-nav-tabs\" aria-label=\"主功能导航\"><button type=\"button\" class=\"ds-nav-tab ds-nav-tab-active\">行程</button><button type=\"button\" class=\"ds-nav-tab\">画册</button><button type=\"button\" class=\"ds-nav-tab\">凭证</button><button type=\"button\" class=\"ds-nav-tab\">清单</button></nav><div class=\"ds-nav-right\"><span class=\"ds-nav-user\"><span class=\"ds-u-dot\"></span>Xiuzhi</span><span class=\"ds-vrule\" aria-hidden=\"true\"></span><button type=\"button\" class=\"ds-sync-btn\"><span class=\"ds-sync-dot\"></span><span>服务已同步</span></button></div></header>",
+      "css": ".ds-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; padding: 0 24px; background: rgba(246, 246, 243, 0.98); border-bottom: 1px solid rgba(221, 223, 217, 0.9); color: var(--ink-primary, #171A1D); font-family: 'Hanken Grotesk', 'PingFang SC', sans-serif; } .ds-brand { display: inline-flex; align-items: center; gap: 10px; } .ds-mark { width: 18px; height: 18px; flex-shrink: 0; } .ds-brand-text { font-family: 'Noto Serif SC Editorial', 'Noto Serif SC', 'Songti SC', Georgia, serif; font-size: 16px; font-weight: 400; letter-spacing: 0.22em; } .ds-nav-tabs { display: flex; align-items: center; gap: 32px; } .ds-nav-tab { position: relative; padding: 6px 0; border: none; background: transparent; color: #525A60; font-size: 13px; letter-spacing: 0.18em; cursor: pointer; transition: color 180ms ease; } .ds-nav-tab:hover { color: var(--ink-primary, #171A1D); } .ds-nav-tab-active { color: var(--ink-primary, #171A1D); } .ds-nav-tab-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--ink-primary, #171A1D); } .ds-nav-right { display: inline-flex; align-items: center; gap: 14px; font-size: 12px; letter-spacing: 0.06em; } .ds-nav-user { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; } .ds-u-dot { width: 6px; height: 6px; border-radius: 9999px; background: #4F8FB0; } .ds-vrule { width: 1px; height: 12px; background: currentColor; opacity: 0.25; } .ds-sync-btn { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; color: var(--ink-primary, #171A1D); font-size: 12px; cursor: pointer; transition: color 180ms ease; } .ds-sync-btn:hover { color: var(--glacier, #2B5972); } .ds-sync-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--pine, #2B5C4D); } .ds-nav-tab:focus-visible, .ds-sync-btn:focus-visible { outline: 1.5px solid var(--glacier, #2B5972); outline-offset: 3px; }"
+    },
+    {
+      "name": "Gossamer 6-Day Snow Aperture Thread",
+      "kind": "custom",
+      "refersTo": "nav-topbar",
+      "description": "Translucent snow-white 1px top-ruled day thread anchored at the base of the dark 100svh hero aperture with Aperture Coral winter hazard flags.",
+      "html": "<div class=\"ds-thread-stage\" role=\"tablist\" aria-label=\"六日行程切换\"><button type=\"button\" role=\"tab\" aria-selected=\"true\" class=\"ds-day-tab ds-day-tab-active\"><span class=\"ds-day-date\">12.30</span><span class=\"ds-day-tag\">启程<span class=\"ds-day-coral\"> · 44% 准点</span></span></button><button type=\"button\" role=\"tab\" aria-selected=\"false\" class=\"ds-day-tab\"><span class=\"ds-day-date\">12.31</span><span class=\"ds-day-tag\">大晦日</span></button><button type=\"button\" role=\"tab\" aria-selected=\"false\" class=\"ds-day-tab\"><span class=\"ds-day-date\">01.03</span><span class=\"ds-day-tag\">返程<span class=\"ds-day-coral\"> · 55m 转机</span></span></button></div>",
+      "css": ".ds-thread-stage { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 20px 22px; background: linear-gradient(180deg, #172028 0%, #101418 100%); font-family: 'Hanken Grotesk', 'PingFang SC', sans-serif; } .ds-day-tab { display: flex; flex-direction: column; align-items: center; padding: 14px 4px 4px; border: none; border-top: 1px solid rgba(246, 247, 245, 0.24); background: transparent; color: rgba(246, 247, 245, 0.82); cursor: pointer; transition: border-color 180ms ease, color 180ms ease; } .ds-day-tab:hover { border-top-color: rgba(246, 247, 245, 0.6); color: #F6F7F5; } .ds-day-tab-active { border-top-color: #F6F7F5; color: #F6F7F5; } .ds-day-date { font-family: 'Bodoni Moda', Georgia, serif; font-size: 22px; line-height: 1; letter-spacing: 0.04em; font-variant-numeric: lining-nums tabular-nums; } .ds-day-tag { margin-top: 6px; font-size: 11px; letter-spacing: 0.1em; color: rgba(246, 247, 245, 0.85); } .ds-day-coral { color: #FFB4AC; font-weight: 500; } .ds-day-tab:focus-visible { outline: 1.5px solid var(--glacier, #2B5972); outline-offset: 3px; }"
+    },
+    {
+      "name": "Frameless Single-Axis Itinerary Entry",
+      "kind": "card",
+      "refersTo": "link-editorial",
+      "description": "Borderless editorial timeline row on Alabaster Ground separated strictly by 1px horizontal hairlines with a 96px Bodoni Moda time axis.",
+      "html": "<div class=\"ds-entry\"><div class=\"ds-entry-axis\"><span class=\"ds-entry-time\">16:00</span><span class=\"ds-entry-end\">— 18:00</span></div><div class=\"ds-entry-body\"><div class=\"ds-entry-head\"><div><div class=\"ds-entry-title-row\"><h3 class=\"ds-entry-title\">小樽运河蓝调漫步</h3><span class=\"ds-entry-meta\">雪景 · 小樽</span><span class=\"ds-entry-key\">· 重点</span></div><p class=\"ds-entry-sub\">小樽運河 · Otaru Canal</p><p class=\"ds-entry-transit\">前往 · JR 快速 Airport · 35 分钟</p></div><a href=\"#map\" class=\"ds-entry-link\">地图</a></div><p class=\"ds-entry-note\">16:00 蓝调时刻煤气灯亮起，石造仓库积雪倒影最佳；12/31 周边店铺多提前至 17:00 打烊。</p><div class=\"ds-entry-by\"><span class=\"ds-entry-dot\"></span>由 Xiuzhi 排入</div></div></div>",
+      "css": ".ds-entry { display: flex; gap: 36px; max-width: 620px; padding: 28px 0; background: var(--folio-ground, #F6F6F3); border-top: 1px solid var(--folio-rule, #DDDFD9); border-bottom: 1px solid var(--folio-rule, #DDDFD9); color: var(--ink-primary, #171A1D); font-family: 'Hanken Grotesk', 'PingFang SC', sans-serif; } .ds-entry-axis { width: 88px; flex-shrink: 0; } .ds-entry-time { display: block; font-family: 'Bodoni Moda', Georgia, serif; font-size: 28px; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; } .ds-entry-end { display: block; margin-top: 6px; font-size: 12px; color: #525A60; font-variant-numeric: tabular-nums; } .ds-entry-body { flex: 1; min-width: 0; } .ds-entry-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .ds-entry-title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; } .ds-entry-title { margin: 0; font-family: 'Noto Serif SC Editorial', 'Noto Serif SC', 'Songti SC', Georgia, serif; font-size: 22px; font-weight: 400; letter-spacing: 0.03em; } .ds-entry-meta { font-size: 12px; letter-spacing: 0.08em; color: #525A60; } .ds-entry-key { font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; color: var(--hazard, #B4342B); } .ds-entry-sub { margin: 4px 0 0; font-size: 12.5px; color: #525A60; } .ds-entry-transit { margin: 6px 0 0; font-size: 12.5px; color: var(--glacier, #2B5972); } .ds-entry-link { padding-bottom: 2px; border-bottom: 1px solid rgba(23, 26, 29, 0.28); color: var(--ink-primary, #171A1D); font-size: 12px; letter-spacing: 0.06em; text-decoration: none; transition: border-color 180ms ease; } .ds-entry-link:hover { border-bottom-color: var(--ink-primary, #171A1D); } .ds-entry-note { margin: 12px 0 0; font-size: 13.5px; line-height: 1.8; color: var(--ink-secondary, #4C5459); } .ds-entry-by { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 11.5px; color: var(--ink-muted, #616A70); } .ds-entry-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--glacier, #2B5972); }"
+    },
+    {
+      "name": "Swiss-Alpine Flight Manifest",
+      "kind": "custom",
+      "refersTo": "link-editorial",
+      "description": "Frameless Cathay Pacific aviation leg set directly on #F6F6F3 with 54px Bodoni Moda times, parabolic FlightArcVector SVG, and vermilion winter hazard line.",
+      "html": "<article class=\"ds-flight\"><div class=\"ds-flight-top\"><div class=\"ds-flight-id\"><span class=\"ds-flight-no\">CX580</span><span class=\"ds-flight-air\">国泰航空</span></div><div class=\"ds-flight-stat\"><span class=\"ds-flight-warn\">准点率 44%</span><span class=\"ds-flight-ok\">出票完成</span></div></div><div class=\"ds-flight-grid\"><div class=\"ds-leg\"><div class=\"ds-time-row\"><span class=\"ds-time\">09:10</span><span class=\"ds-iata-dep\">HKG</span></div><div class=\"ds-airport\">香港国际 <span class=\"ds-term\">T1</span></div></div><div class=\"ds-arc\"><span class=\"ds-dur\">4时40分</span><svg viewBox=\"0 0 180 20\" class=\"ds-arc-svg\" aria-hidden=\"true\"><line x1=\"6\" y1=\"13\" x2=\"174\" y2=\"13\" stroke=\"#DDDFD9\" stroke-width=\"1\"/><path d=\"M 6 13 Q 90 2, 174 13\" fill=\"none\" stroke=\"#B4342B\" stroke-width=\"1.1\" stroke-dasharray=\"3 3\"/><circle cx=\"6\" cy=\"13\" r=\"2.2\" fill=\"#B4342B\"/><circle cx=\"174\" cy=\"13\" r=\"2.5\" fill=\"#F6F6F3\" stroke=\"#B4342B\" stroke-width=\"1.15\"/></svg><span class=\"ds-arc-lbl\">国泰直飞</span></div><div class=\"ds-leg ds-leg-right\"><div class=\"ds-time-row ds-time-row-right\"><span class=\"ds-iata-arr\">CTS</span><span class=\"ds-time\">14:50</span></div><div class=\"ds-airport\">札幌新千岁 <span class=\"ds-term\">国际</span></div></div></div><div class=\"ds-flight-note\">冬季降雪除冰频发，历史准点率 44%，抵港首晚不建议排紧俏预约。</div><div class=\"ds-flight-foot\"><span>手提 1 件 · <strong>托运 1 件 × 23KG</strong> · LIU/XIUZHI / WANG/XIN</span><button type=\"button\" class=\"ds-flight-edit\">填写选座 / 预订码</button></div></article>",
+      "css": ".ds-flight { max-width: 600px; padding: 20px 0; background: var(--folio-ground, #F6F6F3); color: var(--ink-primary, #171A1D); font-family: 'Hanken Grotesk', 'PingFang SC', sans-serif; } .ds-flight-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .ds-flight-id { display: inline-flex; align-items: baseline; gap: 12px; } .ds-flight-no { font-family: 'Bodoni Moda', Georgia, serif; font-size: 22px; line-height: 1; letter-spacing: 0.06em; font-variant-numeric: lining-nums tabular-nums; } .ds-flight-air { font-size: 12px; letter-spacing: 0.1em; color: var(--ink-muted, #616A70); } .ds-flight-stat { display: inline-flex; gap: 16px; font-size: 12px; letter-spacing: 0.06em; } .ds-flight-warn { font-weight: 500; color: var(--hazard, #B4342B); font-variant-numeric: tabular-nums; } .ds-flight-ok { color: var(--ink-muted, #616A70); } .ds-flight-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; margin-top: 24px; } .ds-time-row { display: flex; align-items: baseline; gap: 10px; } .ds-time-row-right { justify-content: flex-end; } .ds-time { font-family: 'Bodoni Moda', Georgia, serif; font-size: 46px; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: lining-nums tabular-nums; } .ds-iata-dep { font-size: 13px; font-weight: 500; letter-spacing: 0.18em; color: var(--glacier, #2B5972); } .ds-iata-arr { font-size: 13px; font-weight: 500; letter-spacing: 0.18em; color: var(--pine, #2B5C4D); } .ds-airport { margin-top: 8px; font-size: 13.5px; } .ds-term { color: var(--ink-muted, #616A70); } .ds-leg-right { text-align: right; } .ds-arc { display: flex; flex-direction: column; align-items: center; min-width: 148px; } .ds-dur { font-size: 12px; letter-spacing: 0.12em; color: var(--ink-secondary, #4C5459); font-variant-numeric: tabular-nums; } .ds-arc-svg { width: 156px; height: 18px; margin: 6px 0; } .ds-arc-lbl { font-size: 11px; letter-spacing: 0.12em; color: var(--ink-muted, #616A70); } .ds-flight-note { margin-top: 20px; padding-top: 14px; border-top: 1px solid #E6D5D3; font-size: 13px; line-height: 1.7; color: #9E2B23; } .ds-flight-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 20px; padding-top: 14px; border-top: 1px solid #E6E8E2; font-size: 12px; color: var(--ink-muted, #616A70); } .ds-flight-foot strong { font-weight: 400; color: var(--ink-primary, #171A1D); } .ds-flight-edit { padding: 0 0 2px; border: none; border-bottom: 1px solid rgba(23, 26, 29, 0.28); background: transparent; color: var(--ink-primary, #171A1D); font-size: 12px; letter-spacing: 0.06em; cursor: pointer; transition: border-color 180ms ease; } .ds-flight-edit:hover { border-bottom-color: var(--ink-primary, #171A1D); } .ds-flight-edit:focus-visible { outline: 1.5px solid var(--glacier, #2B5972); outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Forestis Snow Monograph",
+    "overview": "北国纪行 is a private two-person Hokkaido New Year travel monograph and live operational itinerary built around two-tone alpine stillness. Every session opens inside an unobstructed `100svh` winter snow aperture (`#alpine-aperture`) where pure snow-white typography floats in open twilight sky without header bars, floating widgets, or white bottom strips, then dissolves downward into a calm single-axis alabaster-limestone folio (`#F6F6F3`) structured exclusively by `1px` horizontal hairlines, monumental serif numerals, generous whitespace, and unframed `16:10` photography plates.\n\nThe system explicitly rejects boxed SaaS cards, dark header bars over photography, spreadsheet day strips, cramped sidebars, drop-shadow elevation stacks, pill badges, one-sided colored accent bars, and decorative eyebrow kickers. All four primary views—Timeline (`行程`), Wishlist (`画册`), Vault (`凭证`), and Checklist (`清单`)—sit directly on the continuous `#F6F6F3` ground, reserving `#FCFCFA` sheets strictly for transient overlays (modals and the slide-over candidate drawer). Chromatic color is spent with extreme discipline: Glacier Steel and Subalpine Pine encode the two travel partners (`Xiuzhi` and `Xin`) and opposing aviation vectors symmetrically, while Signal Vermilion surfaces genuine winter flight risks (`44%` on-time, `55m` tight HKG transfer), Japanese Nenmatsu-Nenshi holiday closures, and mutual-heart decisions.",
+    "keyCharacteristics": [
+      "Unobstructed 100svh snow aperture: Full-viewport Hokkaido winter photography anchored on Alpine Basalt Void (#101418) with a transparent floating 68px pure-text top bar, monumental 116px Bodoni Moda date, centered Noto Serif SC day theme, and a gossamer translucent 6-day thread over the dark snow base.",
+      "Frameless hairline editorial folio: Zero enclosing card borders, zero drop shadows, zero pill chips, and zero persistent sidebars; itinerary entries, Swiss-Alpine flight manifests, vouchers, and packing lists live directly on #F6F6F3 separated by 1px horizontal rules (#DDDFD9 / #E2E4DF / #E9EBE6).",
+      "Editorial form & link craft: Borderless bottom-rule inputs (.folio-input) and understated bottom-ruled text links (.link-editorial) replace boxed form chrome, paired with quiet solid charcoal primary actions (.btn-ink).",
+      "Monumental serif numerals + curated CJK pairing: Self-hosted Bodoni Moda drives dates, flight times, PNR/confirmation codes, and progress counts (lining-nums tabular-nums), paired with self-hosted Noto Serif SC Editorial + Google Fonts Noto Serif SC for refined Chinese headings and Hanken Grotesk + CJK sans for utility prose.",
+      "Symmetrical partner & hazard coding: Glacier Steel (#2B5972 / #4F8FB0) marks Partner A (Xiuzhi) and departures; Subalpine Pine (#2B5C4D / #529980) marks Partner B (Xin), arrivals, and completion; Signal Vermilion (#B4342B / #9E2B23 / #FFB4AC) marks winter aviation risks, holiday closures, and mutual hearts."
+    ],
+    "rules": [
+      {
+        "name": "The Frameless Alabaster Rule",
+        "body": "All four primary views sit directly on #F6F6F3 with zero enclosing card borders and zero tinted status boxes. Reserve #FCFCFA sheets exclusively for transient overlays (modals and the slide-over candidate drawer), and draw all structure on the main page with 1px horizontal hairlines (#DDDFD9 / #E2E4DF / #E9EBE6).",
+        "section": "colors"
+      },
+      {
+        "name": "The Symmetrical Partner Encoding Rule",
+        "body": "Glacier Steel (#2B5972 / #4F8FB0) encodes Partner A (Xiuzhi) and departure vectors; Subalpine Pine (#2B5C4D / #529980) encodes Partner B (Xin), arrival vectors, and completed/synced states. Both primary hues match in lightness (~44% OKLCH) and must never be swapped or cross-assigned.",
+        "section": "colors"
+      },
+      {
+        "name": "The Earned Vermilion Rule",
+        "body": "Signal Vermilion (#B4342B), Deep Vermilion Ink (#9E2B23), and Aperture Coral (#FFB4AC) appear only for real winter flight hazards (44% on-time, 55m tight HKG transfer), Japanese Nenmatsu-Nenshi holiday closures, active mutual hearts, key events, destructive hover states, and the 1.8px monogram point—never as generic section chrome or filled warning banners.",
+        "section": "colors"
+      },
+      {
+        "name": "The Regular-Weight Editorial Rule",
+        "body": "Display dates, CJK headlines, section headings, and card titles stay at weight 400 (font-normal) with generous positive tracking (+0.03em to +0.22em) rather than bold SaaS headers. Weight 500 (font-medium) is reserved for active tab/filter states, IATA airport codes, partner names, and hazard emphasis.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Lining Rule",
+        "body": "Every date, flight time, duration, IATA pair, confirmation code, PNR, seat number, and packing fraction enforces lining-nums tabular-nums (\"lnum\", \"tnum\") so vertical axes and two-way flight manifests stay aligned.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Eyebrow Rule",
+        "body": "Never stack decorative uppercase kicker lines above page titles, chapter headings, or modal titles. Day numbers, routes, countdowns, poetic captions, and Japanese place names always sit subordinate beneath the primary heading.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Shadow, Zero-Box Rule",
+        "body": "Never place drop shadows or four-sided card borders around timeline nodes, flights, wishlist items, vouchers, or checklist groups. Separate blocks with 1px horizontal hairlines and vertical breathing room; reserve solid #FCFCFA surfaces solely for modals and the slide-over drawer.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do open Timeline with the full-viewport 100svh (calc(100svh - 56px) mobile) #alpine-aperture snow landscape and transparent floating 68px pure-text header, transitioning smoothly onto the continuous #F6F6F3 alabaster folio on scroll.",
+      "Do build all main-page structure with 1px horizontal hairlines (#DDDFD9, #E2E4DF, #E6E8E2, #E9EBE6) and generous whitespace (py-9 sm:py-11, gap-y-12 to gap-y-16), reserving #FCFCFA surfaces strictly for modals and the slide-over candidate drawer.",
+      "Do keep photography plates, .btn-ink buttons, modals, drawer, checkboxes, progress tracks, scrollbars, and toasts at crisp 0px corners, reserving 9999px circular geometry for 6px status/partner dots and 32px plate heart toggles.",
+      "Do set dates, flight times, PNR/confirmation codes, and ledger fractions in Bodoni Moda (lining-nums tabular-nums), CJK headings at regular 400 weight in Noto Serif SC Editorial / Noto Serif SC, and utility copy in Hanken Grotesk + CJK sans.",
+      "Do keep two-person color coding symmetrical—Glacier Steel (#2B5972 / #4F8FB0) for Partner A (Xiuzhi) and Subalpine Pine (#2B5C4D / #529980) for Partner B (Xin)—and reserve Signal Vermilion (#B4342B / #9E2B23 / #FFB4AC) strictly for winter flight risks, holiday closures, mutual hearts, key events, and destructive hover actions.",
+      "Do use .folio-input bottom-ruled fields and .link-editorial underlined text actions for secondary interactions, while maintaining the universal 1.5px solid #2B5972 (outline-offset: 3px) focus-visible ring, 40px mobile header touch heights, and prefers-reduced-motion: reduce support."
+    ],
+    "donts": [
+      "Don't wrap timeline items, flight manifests, wishlist plates, vouchers, or checklist sections in four-sided bordered cards, tinted background boxes, or box-shadow elevations.",
+      "Don't place a dark translucent header bar or white boxed day strip across the 100svh hero snow aperture, or add a permanent desktop sidebar back into Timeline.",
+      "Don't introduce pill-shaped filter badges, boxed secondary buttons, or one-sided colored accent bars (border-l-4) where pure-text underlined controls and 1px horizontal hairlines belong.",
+      "Don't stack decorative uppercase eyebrow kickers above page titles, chapter headings, or modal titles, and never fall back to SimSun for Chinese editorial titles.",
+      "Don't swap Glacier Steel and Subalpine Pine between partners, inflate vermilion into decorative chrome, or substitute emoji glyphs for lucide-react stroke icons and the custom SVGs (HokkaidoMark, FlightArcVector)."
+    ]
+  }
+}
