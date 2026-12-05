@@ -42,8 +42,9 @@ import type {
   TripState,
   WishlistItem,
 } from '../types/trip';
-import { DAY_SCENES, HERO_ALPINE, getWishlistScene } from '../lib/scenes';
+import { DAY_SCENES, HERO_ALPINE, getWishlistScene, preloadDayHeroScenes } from '../lib/scenes';
 import { FlightTicketCard } from './FlightTicketCard';
+import { ScenePicture } from './ScenePicture';
 import { TimelineItemModal } from './TimelineItemModal';
 
 interface TimelineViewProps {
@@ -354,6 +355,10 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   }, [selectedDay.id, selectedDay.themeTitle, selectedDay.sharedNote]);
 
   useEffect(() => {
+    preloadDayHeroScenes(dayScene.src);
+  }, [dayScene.src]);
+
+  useEffect(() => {
     if (!drawerOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -462,12 +467,13 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
         className="relative flex h-[calc(100svh-56px)] min-h-[600px] flex-col justify-end overflow-hidden bg-[#101418] lg:h-[100svh] lg:min-h-[680px]"
       >
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <img
+          <ScenePicture
             key={selectedDay.id}
-            src={dayScene.src}
+            scene={dayScene}
+            variant="hero"
             alt=""
             className="alpine-aperture-enter h-full w-full object-cover"
-            style={{ objectPosition: dayScene.position || 'center 44%' }}
+            objectPosition={dayScene.position || 'center 44%'}
           />
           {/* Whisper-clean top sky veil for crisp floating nav over overcast snow skies, unobstructed mountain center, deepened twilight snow bottom */}
           <div
@@ -884,12 +890,10 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                     className="group flex flex-col overflow-hidden rounded-[12px] border border-[#D8DBD4] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(23,26,29,0.04)]"
                   >
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E8EAE4]">
-                      <img
-                        src={scene.src}
-                        alt={scene.alt}
-                        loading="lazy"
+                      <ScenePicture
+                        scene={scene}
+                        variant="card"
                         className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                        style={{ objectPosition: scene.position }}
                       />
                       <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#101418]/60 px-2.5 py-0.5 text-[11px] tracking-[0.04em] text-[#F6F7F5] backdrop-blur-xs">
                         {wish.area} · {wish.category}
@@ -1042,12 +1046,10 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 return (
                   <div key={wish.id} className="flex gap-4 py-4">
                     <div className="h-[64px] w-[88px] shrink-0 overflow-hidden bg-[#E8EAE4]">
-                      <img
-                        src={scene.src}
-                        alt={scene.alt}
-                        loading="lazy"
+                      <ScenePicture
+                        scene={scene}
+                        variant="thumb"
                         className="h-full w-full object-cover"
-                        style={{ objectPosition: scene.position }}
                       />
                     </div>
                     <div className="min-w-0 flex-1">

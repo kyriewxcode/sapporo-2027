@@ -20,6 +20,7 @@ import type {
 } from '../types/trip';
 import { buildGoogleMapsUrl } from '../data/initialTrip';
 import { getWishlistScene } from '../lib/scenes';
+import { ScenePicture } from './ScenePicture';
 
 interface WishlistViewProps {
   trip: TripState;
@@ -436,12 +437,10 @@ export const WishlistView: React.FC<WishlistViewProps> = ({
               >
                 {/* Flush 16:10 Photography Plate */}
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E8EAE4]">
-                  <img
-                    src={scene.src}
-                    alt={scene.alt}
-                    loading="lazy"
+                  <ScenePicture
+                    scene={scene}
+                    variant="card"
                     className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
-                    style={{ objectPosition: scene.position }}
                   />
                   <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#101418]/60 px-2.5 py-0.5 text-[11px] tracking-[0.04em] text-[#F6F7F5] backdrop-blur-xs">
                     {wish.area} · {wish.category}
