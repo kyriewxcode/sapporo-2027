@@ -534,11 +534,11 @@ export function getSceneAvifSrc(webpSrc: string): string | undefined {
   return webpSrc.slice(0, -5) + '.avif';
 }
 
-export function getSceneAvifSrcSet(webpSrc: string): string | undefined {
+export function getSceneThumbAvifSrc(webpSrc: string): string | undefined {
   if (!webpSrc.endsWith('.webp')) return undefined;
   const stem = webpSrc.slice(0, -5);
   if (stem.includes('/images/places/')) {
-    return `${stem}-320w.avif 320w, ${stem}-768w.avif 768w, ${stem}.avif 1280w`;
+    return `${stem}-320w.avif`;
   }
   return `${stem}.avif`;
 }
