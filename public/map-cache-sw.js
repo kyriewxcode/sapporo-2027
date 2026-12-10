@@ -6,6 +6,10 @@ const TILE_CACHE_NAME = 'sapporo-map-tiles-v1';
 const MAX_CACHED_TILES = 1600;
 
 const ALLOWED_TILE_HOSTS = new Set([
+  'mt0.google.com',
+  'mt1.google.com',
+  'mt2.google.com',
+  'mt3.google.com',
   'tile.openstreetmap.org',
   'a.tile.openstreetmap.org',
   'b.tile.openstreetmap.org',

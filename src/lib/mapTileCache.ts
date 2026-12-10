@@ -1,13 +1,15 @@
-export type CacheableBasemap = 'osm' | 'arcgis-topo' | 'arcgis-street';
+export type CacheableBasemap = 'google-zh' | 'google-hybrid' | 'osm' | 'arcgis-topo';
 
 export const TILE_CACHE_NAME = 'sapporo-map-tiles-v1';
 
 const TILE_URL_BUILDERS: Record<CacheableBasemap, (z: number, x: number, y: number) => string> = {
+  'google-zh': (z, x, y) =>
+    `https://mt${(x + y) & 3}.google.com/vt/lyrs=m&hl=zh-CN&x=${x}&y=${y}&z=${z}`,
+  'google-hybrid': (z, x, y) =>
+    `https://mt${(x + y) & 3}.google.com/vt/lyrs=y&hl=zh-CN&x=${x}&y=${y}&z=${z}`,
   osm: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
   'arcgis-topo': (z, x, y) =>
     `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${y}/${x}`,
-  'arcgis-street': (z, x, y) =>
-    `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`,
 };
 
 let swRegistrationPromise: Promise<ServiceWorkerRegistration | null> | null = null;

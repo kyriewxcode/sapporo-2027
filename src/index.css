@@ -274,7 +274,7 @@ select:focus-visible {
   background-color: #E4E8E3;
 }
 
-.leaflet-tile-pane {
+.leaflet-container.basemap-osm .leaflet-tile-pane {
   filter: saturate(0.74) contrast(0.96) brightness(1.02);
 }
 

@@ -55,7 +55,7 @@ import {
 } from '../lib/routePlanner';
 import { ScenePicture } from './ScenePicture';
 
-export type MapBasemap = 'osm' | 'arcgis-topo' | 'arcgis-street';
+export type MapBasemap = 'google-zh' | 'google-hybrid' | 'osm' | 'arcgis-topo';
 export type CandidateFilter = '全部' | '双方心动' | WishlistCategory;
 
 export type MapSelection =
@@ -93,10 +93,24 @@ interface TripMapPaneProps {
 
 const BASEMAP_CONFIG: Record<
   MapBasemap,
-  { label: string; url: string; attribution: string; maxZoom: number }
+  { label: string; url: string; attribution: string; maxZoom: number; subdomains?: string[] }
 > = {
+  'google-zh': {
+    label: '谷歌中文',
+    url: 'https://mt{s}.google.com/vt/lyrs=m&hl=zh-CN&x={x}&y={y}&z={z}',
+    attribution: 'Map data &copy; Google',
+    maxZoom: 20,
+    subdomains: ['0', '1', '2', '3'],
+  },
+  'google-hybrid': {
+    label: '谷歌卫星',
+    url: 'https://mt{s}.google.com/vt/lyrs=y&hl=zh-CN&x={x}&y={y}&z={z}',
+    attribution: 'Map data &copy; Google',
+    maxZoom: 20,
+    subdomains: ['0', '1', '2', '3'],
+  },
   osm: {
-    label: '极速街道',
+    label: 'OSM 街道',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 19,
@@ -104,12 +118,6 @@ const BASEMAP_CONFIG: Record<
   'arcgis-topo': {
     label: '地形浅图',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Tiles &copy; Esri',
-    maxZoom: 19,
-  },
-  'arcgis-street': {
-    label: '街道详图',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri',
     maxZoom: 19,
   },
@@ -270,7 +278,8 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   const hasInitialFramedRef = useRef(false);
   const prevDayStopCountRef = useRef<number>(0);
   const precacheAbortRef = useRef<AbortController | null>(null);
-  const [basemap, setBasemap] = useState<MapBasemap>('osm');
+  const [basemap, setBasemap] = useState<MapBasemap>('google-zh');
+  const [fallbackNotice, setFallbackNotice] = useState(false);
   const [showCandidates, setShowCandidates] = useState(true);
   const [showHubs, setShowHubs] = useState(true);
   const [candidateFilter, setCandidateFilter] = useState<CandidateFilter>('全部');
@@ -404,10 +413,13 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Swap tile layer when basemap changes (using CacheStorage-backed fast tile layer)
+  // Swap tile layer when basemap changes (using CacheStorage-backed fast tile layer + Google auto-fallback)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    const container = map.getContainer();
+    container.classList.toggle('basemap-osm', basemap === 'osm');
+
     if (tileLayerRef.current) {
       tileLayerRef.current.remove();
     }
@@ -415,11 +427,30 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
     const layer = new CachedTileLayer(cfg.url, {
       attribution: cfg.attribution,
       maxZoom: cfg.maxZoom,
+      subdomains: cfg.subdomains || 'abc',
       keepBuffer: 4,
       updateWhenZooming: false,
       updateWhenIdle: false,
       crossOrigin: 'anonymous',
     });
+
+    // If Google tiles fail on a network without proxy access, automatically fall back to OSM
+    if (basemap === 'google-zh' || basemap === 'google-hybrid') {
+      let loaded = 0;
+      let errored = 0;
+      layer.on('tileload', () => {
+        loaded += 1;
+        setFallbackNotice(false);
+      });
+      layer.on('tileerror', () => {
+        errored += 1;
+        if (loaded === 0 && errored >= 4) {
+          setFallbackNotice(true);
+          setBasemap('osm');
+        }
+      });
+    }
+
     layer.addTo(map);
     tileLayerRef.current = layer;
   }, [basemap]);
@@ -986,7 +1017,8 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   }, [selection, activeDayStops, trip.wishlist, trip.days, scheduledWishlistIds, geocodedByDay]);
 
   const cycleBasemap = () => {
-    const order: MapBasemap[] = ['osm', 'arcgis-topo', 'arcgis-street'];
+    setFallbackNotice(false);
+    const order: MapBasemap[] = ['google-zh', 'google-hybrid', 'osm', 'arcgis-topo'];
     const next = order[(order.indexOf(basemap) + 1) % order.length];
     setBasemap(next);
   };
@@ -1092,7 +1124,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
               <button
                 type="button"
                 onClick={cycleBasemap}
-                title="切换地图底图风格（极速街道 / 地形浅图 / 街道详图）"
+                title="切换地图底图风格（谷歌中文 / 谷歌卫星 / OSM 街道 / 地形浅图）"
                 className="inline-flex items-center gap-1 rounded-[7px] px-2 py-1 text-[11.5px] text-[#4C5459] transition-colors hover:bg-[#ECEEE8] hover:text-[#171A1D]"
               >
                 <Layers className="h-3 w-3" />
@@ -1101,6 +1133,20 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
             </div>
           )}
         </div>
+
+        {fallbackNotice && (
+          <div className="pointer-events-auto flex w-fit items-center gap-2 rounded-[8px] border border-[#E7CFCB] bg-[#FCF4F2]/96 px-2.5 py-1 text-[11px] text-[#9E2B23] shadow-sm backdrop-blur-md">
+            <span>当前网络无法直连谷歌底图，已自动切换至 OSM 街道图</span>
+            <button
+              type="button"
+              onClick={() => setFallbackNotice(false)}
+              className="text-[#9E2B23]/70 hover:text-[#9E2B23]"
+              aria-label="关闭提示"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        )}
 
         {/* Row 2: Wishlist Candidate Overlay Filter */}
         {!compactControls && (
