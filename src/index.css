@@ -313,9 +313,18 @@ select:focus-visible {
 /* Numbered Scheduled Stop Pin */
 .hokkaido-stop-icon,
 .hokkaido-wish-icon,
-.hokkaido-hub-icon {
+.hokkaido-hub-icon,
+.hokkaido-leg-icon {
   background: transparent;
   border: none;
+}
+
+.hokkaido-stop-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
 }
 
 .hokkaido-stop-pin {
@@ -323,74 +332,162 @@ select:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border-radius: 9999px;
   background-color: var(--pin-bg, #171A1D);
   color: #FFFFFF;
-  border: 2.5px solid #FFFFFF;
-  box-shadow: 0 3px 10px rgba(16, 20, 24, 0.28);
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 4px 14px rgba(16, 20, 24, 0.34);
   transition: transform 160ms ease, box-shadow 160ms ease;
   cursor: pointer;
 }
 
-.hokkaido-stop-pin:hover,
+.hokkaido-stop-pin::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--pin-bg, #171A1D);
+}
+
+.hokkaido-stop-wrap:hover .hokkaido-stop-pin,
 .hokkaido-stop-pin.is-selected {
-  transform: scale(1.16);
-  box-shadow: 0 0 0 4px rgba(43, 89, 114, 0.28), 0 5px 14px rgba(16, 20, 24, 0.34);
+  transform: scale(1.14) translateY(-2px);
+  box-shadow: 0 0 0 5px rgba(43, 89, 114, 0.28), 0 6px 18px rgba(16, 20, 24, 0.38);
 }
 
 .hokkaido-stop-pin.is-flight {
-  border-style: solid;
   background-color: #2B5972;
 }
 
 .hokkaido-stop-num {
   font-family: "Bodoni Moda", "Hanken Grotesk", sans-serif;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* Wishlist Discovery Marker */
-.hokkaido-wish-dot {
+.hokkaido-stop-label {
+  margin-top: 5px;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(23, 26, 29, 0.9);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: 0 2px 8px rgba(16, 20, 24, 0.22);
+  pointer-events: none;
+}
+
+/* Enlarged Category-Icon Wishlist Discovery Marker */
+.hokkaido-wish-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.hokkaido-wish-pin {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: transform 150ms ease;
-}
-
-.hokkaido-wish-core {
-  display: block;
-  width: 11px;
-  height: 11px;
+  width: 28px;
+  height: 28px;
   border-radius: 9999px;
   background-color: var(--dot-color, #2B5972);
-  border: 2px solid #FFFFFF;
-  box-shadow: 0 1px 4px rgba(16, 20, 24, 0.28);
+  color: #FFFFFF;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(16, 20, 24, 0.28);
   transition: transform 150ms ease, box-shadow 150ms ease;
+  flex-shrink: 0;
 }
 
-.hokkaido-wish-dot.is-mutual .hokkaido-wish-core {
+.hokkaido-wish-pin svg {
   width: 14px;
   height: 14px;
+  display: block;
+}
+
+.hokkaido-wish-wrap.is-mutual .hokkaido-wish-pin {
+  width: 32px;
+  height: 32px;
   background-color: #B4342B;
-  box-shadow: 0 0 0 3px rgba(180, 52, 43, 0.22), 0 2px 6px rgba(16, 20, 24, 0.3);
+  box-shadow: 0 0 0 4px rgba(180, 52, 43, 0.22), 0 3px 10px rgba(16, 20, 24, 0.32);
 }
 
-.hokkaido-wish-dot.is-other-day .hokkaido-wish-core {
-  opacity: 0.55;
+.hokkaido-wish-wrap.is-mutual .hokkaido-wish-pin svg {
+  width: 15px;
+  height: 15px;
 }
 
-.hokkaido-wish-dot:hover .hokkaido-wish-core,
-.hokkaido-wish-dot.is-selected .hokkaido-wish-core {
-  transform: scale(1.38);
-  box-shadow: 0 0 0 4px rgba(23, 26, 29, 0.18), 0 3px 10px rgba(16, 20, 24, 0.32);
+.hokkaido-wish-wrap.is-other-day .hokkaido-wish-pin {
+  opacity: 0.62;
+}
+
+.hokkaido-wish-wrap:hover .hokkaido-wish-pin,
+.hokkaido-wish-wrap.is-selected .hokkaido-wish-pin {
+  transform: scale(1.2);
+  box-shadow: 0 0 0 5px rgba(23, 26, 29, 0.2), 0 5px 14px rgba(16, 20, 24, 0.36);
+}
+
+.hokkaido-wish-tag {
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(196, 202, 195, 0.95);
+  color: #171A1D;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: 0 1px 6px rgba(16, 20, 24, 0.14);
+  pointer-events: none;
+}
+
+.hokkaido-wish-wrap.is-selected .hokkaido-wish-tag {
+  background: #171A1D;
+  border-color: #171A1D;
+  color: #FFFFFF;
+}
+
+/* Route Leg Midpoint Distance/Time Pill */
+.hokkaido-leg-badge {
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #C5D3DB;
+  color: #1F455A;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 2px 8px rgba(16, 20, 24, 0.15);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.hokkaido-leg-badge.is-foot {
+  border-color: #C4D8D0;
+  color: #214B3E;
 }
 
 /* Quiet Geographic Hub Reference Label */

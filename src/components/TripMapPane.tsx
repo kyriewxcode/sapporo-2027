@@ -19,6 +19,8 @@ import {
   Download,
   Check,
   Loader2,
+  Route,
+  Sparkles,
 } from 'lucide-react';
 import type {
   TimelineItem,
@@ -44,6 +46,13 @@ import {
   precacheHokkaidoTiles,
   type PrecacheProgress,
 } from '../lib/mapTileCache';
+import {
+  DAY_STARTER_ROUTES,
+  buildDayGoogleMapsDirUrl,
+  buildFallbackLeg,
+  fetchRoadRoute,
+  type ComputedDayRoute,
+} from '../lib/routePlanner';
 import { ScenePicture } from './ScenePicture';
 
 export type MapBasemap = 'osm' | 'arcgis-topo' | 'arcgis-street';
@@ -66,6 +75,8 @@ interface TripMapPaneProps {
   onToggleWishlistVote: (wishId: string) => void;
   onEditTimelineItem: (dayId: string, item: TimelineItem) => void;
   onDeleteTimelineItem: (dayId: string, itemId: string) => void;
+  onOptimizeDayRoute?: (dayId: string) => void;
+  onApplyStarterRoute?: (dayId: string) => void;
   focusRequest?: {
     lat: number;
     lng: number;
@@ -194,6 +205,23 @@ const CATEGORY_COLORS: Record<WishlistCategory, string> = {
   伴手礼: '#9B6B2F',
 };
 
+const CATEGORY_SVG: Record<WishlistCategory, string> = {
+  美食: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+  雪景: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>',
+  温泉: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M2 20c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M8 10c0-2 1.5-2.5 1.5-4.5"/><path d="M12 10c0-2 1.5-2.5 1.5-4.5"/><path d="M16 10c0-2 1.5-2.5 1.5-4.5"/></svg>',
+  体验: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  伴手礼:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+};
+
+const HEART_SVG =
+  '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+
+function shortenPinLabel(title: string): string {
+  const cleaned = title.split(/[·/（(]/)[0].trim();
+  return cleaned.length > 9 ? `${cleaned.slice(0, 8)}…` : cleaned;
+}
+
 const CANDIDATE_FILTERS: CandidateFilter[] = [
   '全部',
   '双方心动',
@@ -224,6 +252,8 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   onToggleWishlistVote,
   onEditTimelineItem,
   onDeleteTimelineItem,
+  onOptimizeDayRoute,
+  onApplyStarterRoute,
   focusRequest,
   regionRequest,
   className = '',
@@ -238,6 +268,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   const scheduledLayerRef = useRef<L.LayerGroup | null>(null);
 
   const hasInitialFramedRef = useRef(false);
+  const prevDayStopCountRef = useRef<number>(0);
   const precacheAbortRef = useRef<AbortController | null>(null);
   const [basemap, setBasemap] = useState<MapBasemap>('osm');
   const [showCandidates, setShowCandidates] = useState(true);
@@ -247,6 +278,8 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   const [zoomLevel, setZoomLevel] = useState<number>(13);
   const [cachedCount, setCachedCount] = useState<number>(0);
   const [precaching, setPrecaching] = useState<PrecacheProgress | null>(null);
+  const [computedRoute, setComputedRoute] = useState<ComputedDayRoute | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
 
   // Resolve geocoded stops per day
   const geocodedByDay = useMemo(() => {
@@ -571,6 +604,20 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDay.id, viewMode]);
 
+  // Auto-fit map when a day's stops jump into a multi-stop route (e.g. clicking '一键生成路径')
+  useEffect(() => {
+    const prevCount = prevDayStopCountRef.current;
+    const currCount = activeDayStops.length;
+    prevDayStopCountRef.current = currCount;
+    if (viewMode === 'day' && currCount >= 2 && currCount - prevCount >= 2) {
+      safeFitPoints(
+        activeDayStops.map((s) => [s.lat, s.lng] as [number, number]),
+        14,
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDayStops.length, viewMode, selectedDay.id]);
+
   // External focus requests (clicking an item in the left list)
   useEffect(() => {
     const map = mapRef.current;
@@ -618,6 +665,57 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
     });
   }, [showHubs, zoomLevel, compactControls]);
 
+  // Compute real OSRM road/walking route for active day whenever its stops change
+  const activeDayStopsKey = useMemo(
+    () =>
+      activeDayStops
+        .map((s) => `${s.item.id}:${s.lat.toFixed(4)},${s.lng.toFixed(4)}`)
+        .join('|'),
+    [activeDayStops],
+  );
+
+  useEffect(() => {
+    if (viewMode !== 'day' || activeDayStops.length < 2) {
+      setComputedRoute(null);
+      setRouteLoading(false);
+      return;
+    }
+
+    const routeStops = activeDayStops.map((s) => ({
+      id: s.item.id,
+      title: s.item.title,
+      lat: s.lat,
+      lng: s.lng,
+    }));
+
+    // Immediate fallback legs so path appears instantaneously while OSRM road geometry fetches
+    const fallbackLegs = routeStops
+      .slice(0, -1)
+      .map((s, idx) => buildFallbackLeg(s, routeStops[idx + 1]));
+    setComputedRoute({
+      legs: fallbackLegs,
+      totalDistanceKm: fallbackLegs.reduce((a, l) => a + l.distanceMeters, 0) / 1000,
+      totalDurationMinutes: Math.round(
+        fallbackLegs.reduce((a, l) => a + l.durationSeconds, 0) / 60,
+      ),
+      isRoadExact: false,
+    });
+
+    const controller = new AbortController();
+    setRouteLoading(true);
+    fetchRoadRoute(routeStops, controller.signal).then((result) => {
+      if (!controller.signal.aborted) {
+        setComputedRoute(result);
+        setRouteLoading(false);
+      }
+    });
+
+    return () => {
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDayStopsKey, viewMode]);
+
   // Render Routes & Scheduled Stops
   useEffect(() => {
     const routeGroup = routeLayerRef.current;
@@ -629,6 +727,51 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
 
     const daysToRender = viewMode === 'overview' ? trip.days : [selectedDay];
 
+    // Single-day real OSRM road route with casing & midpoint leg labels
+    if (viewMode === 'day' && computedRoute && computedRoute.legs.length > 0) {
+      computedRoute.legs.forEach((leg) => {
+        const lineColor = leg.mode === 'foot' ? '#2B5C4D' : '#2B5972';
+        // Outer white casing for crisp contrast over streets
+        L.polyline(leg.coordinates, {
+          color: '#FFFFFF',
+          weight: 7,
+          opacity: 0.92,
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(routeGroup);
+
+        // Inner colored route stroke
+        L.polyline(leg.coordinates, {
+          color: lineColor,
+          weight: 4,
+          opacity: 0.95,
+          dashArray: leg.mode === 'foot' ? '2 7' : leg.isRoadExact ? undefined : '8 7',
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(routeGroup);
+
+        // Midpoint transit label pill (skip tight downtown legs unless deeply zoomed to avoid overlap)
+        const shouldShowLegBadge =
+          !compactControls &&
+          (leg.distanceMeters >= 1400 || zoomLevel >= 15);
+        if (shouldShowLegBadge) {
+          const legIcon = L.divIcon({
+            className: 'hokkaido-leg-icon',
+            html: `<div class="hokkaido-leg-badge ${leg.mode === 'foot' ? 'is-foot' : ''}">${escapeHtml(
+              leg.label,
+            )}</div>`,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+          });
+          L.marker(leg.midpoint, {
+            icon: legIcon,
+            interactive: false,
+            zIndexOffset: 380,
+          }).addTo(routeGroup);
+        }
+      });
+    }
+
     daysToRender.forEach((day) => {
       const entry = geocodedByDay[day.id];
       if (!entry || entry.stops.length === 0) return;
@@ -638,19 +781,25 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
           ? DAY_ROUTE_COLORS[day.id] || '#2B5972'
           : '#171A1D';
 
-      // Draw polyline connecting stops in order
-      if (entry.stops.length >= 2) {
+      // Overview mode: simple color-coded multi-day polyline
+      if (viewMode === 'overview' && entry.stops.length >= 2) {
         const latlngs = entry.stops.map((s) => [s.lat, s.lng] as [number, number]);
         L.polyline(latlngs, {
-          color: viewMode === 'overview' ? color : '#2B5972',
-          weight: viewMode === 'overview' ? 2.5 : 3,
-          opacity: viewMode === 'overview' ? 0.78 : 0.85,
+          color: '#FFFFFF',
+          weight: 5.5,
+          opacity: 0.85,
+          lineCap: 'round',
+        }).addTo(routeGroup);
+        L.polyline(latlngs, {
+          color,
+          weight: 3,
+          opacity: 0.9,
           dashArray: '6 7',
           lineCap: 'round',
         }).addTo(routeGroup);
       }
 
-      // Draw numbered markers
+      // Draw bold 36px numbered markers with permanent compact label
       entry.stops.forEach((stop) => {
         const isSelected =
           selection?.type === 'timeline' &&
@@ -659,20 +808,28 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
         const isFlight = stop.item.kind === 'flight';
 
         const badgeLabel = viewMode === 'overview' ? `D${day.dayNumber}` : String(stop.seq);
+        const shortName = shortenPinLabel(stop.item.title);
         const icon = L.divIcon({
           className: 'hokkaido-stop-icon',
-          html: `<div class="hokkaido-stop-pin ${isSelected ? 'is-selected' : ''} ${
-            isFlight ? 'is-flight' : ''
-          }" style="--pin-bg:${color};">
-            <span class="hokkaido-stop-num">${escapeHtml(badgeLabel)}</span>
+          html: `<div class="hokkaido-stop-wrap">
+            <div class="hokkaido-stop-pin ${isSelected ? 'is-selected' : ''} ${
+              isFlight ? 'is-flight' : ''
+            }" style="--pin-bg:${color};">
+              <span class="hokkaido-stop-num">${escapeHtml(badgeLabel)}</span>
+            </div>
+            ${
+              !compactControls
+                ? `<span class="hokkaido-stop-label">${escapeHtml(shortName)}</span>`
+                : ''
+            }
           </div>`,
-          iconSize: [30, 30],
-          iconAnchor: [15, 15],
+          iconSize: [120, 62],
+          iconAnchor: [60, 42],
         });
 
         const marker = L.marker([stop.lat, stop.lng], {
           icon,
-          zIndexOffset: isSelected ? 1000 : 500 + stop.seq,
+          zIndexOffset: isSelected ? 1050 : 600 + stop.seq,
         });
 
         marker.bindTooltip(
@@ -684,7 +841,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
           </div>`,
           {
             direction: 'top',
-            offset: [0, -14],
+            offset: [0, -40],
             opacity: 1,
             className: 'hokkaido-leaflet-tooltip',
           },
@@ -698,9 +855,19 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
         marker.addTo(stopGroup);
       });
     });
-  }, [geocodedByDay, viewMode, trip.days, selectedDay, selection, onSelect]);
+  }, [
+    geocodedByDay,
+    viewMode,
+    trip.days,
+    selectedDay,
+    selection,
+    onSelect,
+    computedRoute,
+    zoomLevel,
+    compactControls,
+  ]);
 
-  // Render Wishlist Candidate Discovery Dots
+  // Render Enlarged Category-Icon Wishlist Discovery Pins
   useEffect(() => {
     const group = candidateLayerRef.current;
     if (!group) return;
@@ -712,21 +879,31 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
       const isMutual = wish.votes.length === 2;
       const isScheduledOtherDay = scheduledWishlistIds.has(wish.id);
       const dotColor = isMutual ? '#B4342B' : CATEGORY_COLORS[wish.category] || '#2B5972';
+      const svg = isMutual ? HEART_SVG : CATEGORY_SVG[wish.category] || CATEGORY_SVG['雪景'];
+      const hasActiveRoute = viewMode === 'day' && activeDayStops.length >= 2;
+      const showInlineTag =
+        !compactControls &&
+        (isSelected ||
+          zoomLevel >= 15 ||
+          (!hasActiveRoute && (zoomLevel >= 14 || (zoomLevel >= 13 && isMutual))));
+      const shortName = shortenPinLabel(wish.title);
+      const pinPx = isMutual ? 32 : 28;
 
       const icon = L.divIcon({
         className: 'hokkaido-wish-icon',
-        html: `<div class="hokkaido-wish-dot ${isSelected ? 'is-selected' : ''} ${
+        html: `<div class="hokkaido-wish-wrap ${isSelected ? 'is-selected' : ''} ${
           isMutual ? 'is-mutual' : ''
         } ${isScheduledOtherDay ? 'is-other-day' : ''}" style="--dot-color:${dotColor};">
-          <span class="hokkaido-wish-core"></span>
+          <span class="hokkaido-wish-pin">${svg}</span>
+          ${showInlineTag ? `<span class="hokkaido-wish-tag">${escapeHtml(shortName)}</span>` : ''}
         </div>`,
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
+        iconSize: [pinPx, pinPx],
+        iconAnchor: [pinPx / 2, pinPx / 2],
       });
 
       const marker = L.marker([coords.lat, coords.lng], {
         icon,
-        zIndexOffset: isSelected ? 950 : isMutual ? 320 : 180,
+        zIndexOffset: isSelected ? 980 : isMutual ? 360 : 200,
       });
 
       marker.bindTooltip(
@@ -738,7 +915,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
         </div>`,
         {
           direction: 'top',
-          offset: [0, -10],
+          offset: [0, -16],
           opacity: 1,
           className: 'hokkaido-leaflet-tooltip',
         },
@@ -751,7 +928,16 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
 
       marker.addTo(group);
     });
-  }, [filteredCandidates, selection, scheduledWishlistIds, onSelect]);
+  }, [
+    filteredCandidates,
+    selection,
+    scheduledWishlistIds,
+    onSelect,
+    zoomLevel,
+    compactControls,
+    viewMode,
+    activeDayStops.length,
+  ]);
 
   // Compute Selected Place Inspector details
   const inspector = useMemo(() => {
@@ -814,8 +1000,8 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
 
       {/* TOP FLOATING CONTROLS: Region Presets + Candidate Filter */}
       <div className="pointer-events-none absolute top-3 right-3 left-3 z-[400] flex flex-col gap-2">
-        {/* Row 1: Region Quick Jump + Route Focus + Basemap Toggle */}
-        <div className="flex items-start justify-between gap-2">
+        {/* Row 1: Region Quick Jump + Route Focus + Basemap Toggle (wraps cleanly on medium screens) */}
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="pointer-events-auto no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-[10px] border border-[#D8DBD4]/95 bg-[#FFFFFF]/95 p-1 shadow-[0_2px_10px_rgba(23,26,29,0.08)] backdrop-blur-md">
             <Compass className="mr-0.5 ml-1.5 h-3.5 w-3.5 shrink-0 text-[#2B5972]" />
             {REGION_PRESETS.map((preset) => {
@@ -1003,23 +1189,92 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
         </div>
       )}
 
-      {/* QUIET ORIENTATION HINT (Single-day mode when nothing is selected) */}
+      {/* FLOATING ROUTE BAR / ONE-CLICK PATH GENERATOR (Single-day mode when no inspector is open) */}
       {viewMode === 'day' && !inspector && !compactControls && (
-        <div className="pointer-events-none absolute bottom-4 left-3 z-[400] hidden max-w-[440px] rounded-[10px] border border-[#D8DBD4]/90 bg-[#FFFFFF]/92 px-3 py-2 text-[11.5px] text-[#4C5459] shadow-[0_2px_10px_rgba(23,26,29,0.07)] backdrop-blur-md sm:block">
-          {activeDayStops.length === 0 ? (
-            <span>
-              点击地图上任意彩色圆点查看详情，可一键排入{' '}
-              <strong className="font-medium text-[#171A1D]">
-                {selectedDay.dateLabel} {selectedDay.tag}
-              </strong>
-              （红环为双方心动）。
-            </span>
+        <div className="pointer-events-auto absolute bottom-4 left-3 z-[400] max-w-[calc(100%-64px)] rounded-[12px] border border-[#D8DBD4]/95 bg-[#FFFFFF]/96 px-3.5 py-2.5 text-[12px] text-[#4C5459] shadow-[0_6px_20px_rgba(23,26,29,0.1)] backdrop-blur-md">
+          {activeDayStops.length >= 2 ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex items-center gap-1.5 text-[#171A1D]">
+                <Route className="h-3.5 w-3.5 shrink-0 text-[#2B5972]" />
+                <span className="font-medium">
+                  {selectedDay.dateLabel} 路径 · {activeDayStops.length} 站
+                </span>
+                {computedRoute && (
+                  <span className="tabular text-[#4C5459]">
+                    · 约{' '}
+                    {computedRoute.totalDistanceKm < 1
+                      ? `${Math.round(computedRoute.totalDistanceKm * 1000)}m`
+                      : `${computedRoute.totalDistanceKm.toFixed(1)} km`}
+                    {' / '}
+                    {computedRoute.totalDurationMinutes >= 60
+                      ? `${Math.floor(computedRoute.totalDurationMinutes / 60)}小时${
+                          computedRoute.totalDurationMinutes % 60
+                            ? `${computedRoute.totalDurationMinutes % 60}分`
+                            : ''
+                        }`
+                      : `${computedRoute.totalDurationMinutes}分钟`}
+                  </span>
+                )}
+                {routeLoading && <Loader2 className="h-3 w-3 animate-spin text-[#2B5972]" />}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {onOptimizeDayRoute &&
+                  activeDayStops.filter((s) => s.item.kind !== 'flight').length >= 3 && (
+                    <button
+                      type="button"
+                      onClick={() => onOptimizeDayRoute(selectedDay.id)}
+                      className="inline-flex items-center gap-1 rounded-[7px] border border-[#C5D3DB] bg-[#F0F5F8] px-2.5 py-1 text-[11.5px] font-medium text-[#2B5972] transition-colors hover:bg-[#E1ECF2]"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      <span>优化顺路</span>
+                    </button>
+                  )}
+
+                {(() => {
+                  const dirUrl = buildDayGoogleMapsDirUrl(
+                    activeDayStops.map((s) => ({
+                      id: s.item.id,
+                      title: s.item.title,
+                      lat: s.lat,
+                      lng: s.lng,
+                    })),
+                  );
+                  if (!dirUrl) return null;
+                  return (
+                    <a
+                      href={dirUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-ink inline-flex items-center gap-1 rounded-[7px] px-2.5 py-1 text-[11.5px] font-medium"
+                    >
+                      <span>Google 导航</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  );
+                })()}
+              </div>
+            </div>
           ) : (
-            <span>
-              已标出 {selectedDay.dateLabel} 共{' '}
-              <strong className="font-medium text-[#171A1D]">{activeDayStops.length}</strong>{' '}
-              个行程节点动线；点击周边小圆点可顺路加点。
-            </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span>
+                点击地图上任意图标查看详情并排入{' '}
+                <strong className="font-medium text-[#171A1D]">
+                  {selectedDay.dateLabel} {selectedDay.tag}
+                </strong>
+                （排满 2 站自动生成真实道路路径）
+              </span>
+              {onApplyStarterRoute && DAY_STARTER_ROUTES[selectedDay.id] && (
+                <button
+                  type="button"
+                  onClick={() => onApplyStarterRoute(selectedDay.id)}
+                  className="btn-ink inline-flex shrink-0 items-center gap-1 rounded-[7px] px-2.5 py-1 text-[11.5px] font-medium"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  <span>一键生成推荐路径</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}

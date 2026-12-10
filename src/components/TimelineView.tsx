@@ -56,6 +56,7 @@ import {
   resolveWishlistCoords,
   type RegionPreset,
 } from '../data/placeCoords';
+import { DAY_STARTER_ROUTES, buildDayGoogleMapsDirUrl } from '../lib/routePlanner';
 import { FlightTicketCard } from './FlightTicketCard';
 import { ScenePicture } from './ScenePicture';
 import { TimelineItemModal } from './TimelineItemModal';
@@ -77,6 +78,8 @@ interface TimelineViewProps {
   onUpdateFlightMeta: (dayId: string, itemId: string, patch: Partial<FlightDetails>) => void;
   onUpdateDayMeta: (dayId: string, patch: Partial<Pick<TripDay, 'themeTitle' | 'sharedNote'>>) => void;
   onPromoteWishlistToDay: (wish: WishlistItem, dayId: string) => void;
+  onOptimizeDayRoute: (dayId: string) => void;
+  onApplyStarterRoute: (dayId: string) => void;
   onToggleWishlistVote: (wishId: string) => void;
   onJumpToWishlist: () => void;
 }
@@ -374,6 +377,8 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   onUpdateFlightMeta,
   onUpdateDayMeta,
   onPromoteWishlistToDay,
+  onOptimizeDayRoute,
+  onApplyStarterRoute,
   onToggleWishlistVote,
   onJumpToWishlist,
 }) => {
@@ -837,6 +842,8 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 onToggleWishlistVote={onToggleWishlistVote}
                 onEditTimelineItem={handleOpenEditModal}
                 onDeleteTimelineItem={onDeleteItem}
+                onOptimizeDayRoute={onOptimizeDayRoute}
+                onApplyStarterRoute={onApplyStarterRoute}
                 focusRequest={focusRequest}
                 regionRequest={regionRequest}
                 compactControls
@@ -1069,17 +1076,83 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
 
               {/* Route Summary Pill when >=2 stops have coordinates */}
               {dayGeoMeta.totalStops >= 2 && (
-                <div className="flex items-center justify-between rounded-[10px] border border-[#DCE4E8] bg-[#F2F6F8] px-3 py-2 text-[12px] text-[#2B5972]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#DCE4E8] bg-[#F2F6F8] px-3 py-2 text-[12px] text-[#2B5972]">
                   <span className="inline-flex items-center gap-1.5 font-medium">
                     <Route className="h-3.5 w-3.5 shrink-0" />
-                    当日动线：{dayGeoMeta.totalStops} 个定位点 · 累计跨度约{' '}
+                    当日路径：{dayGeoMeta.totalStops} 站 · 直线跨度{' '}
                     {dayGeoMeta.totalKm < 1
                       ? `${Math.round(dayGeoMeta.totalKm * 1000)} m`
                       : `${dayGeoMeta.totalKm.toFixed(1)} km`}
                   </span>
-                  <span className="text-[11px] text-[#4C5459]">点击节点定位</span>
+                  <div className="flex items-center gap-2">
+                    {selectedDay.items.filter((i) => i.kind !== 'flight').length >= 3 && (
+                      <button
+                        type="button"
+                        onClick={() => onOptimizeDayRoute(selectedDay.id)}
+                        className="inline-flex items-center gap-1 rounded-[6px] bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#2B5972] shadow-[0_1px_2px_rgba(23,26,29,0.06)] hover:bg-[#E7F0F4]"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        <span>优化顺路</span>
+                      </button>
+                    )}
+                    {(() => {
+                      const routeStops = selectedDay.items
+                        .map((i) => {
+                          const g = dayGeoMeta.itemMap[i.id];
+                          return g ? { id: i.id, title: i.title, lat: g.lat, lng: g.lng } : null;
+                        })
+                        .filter(
+                          (x): x is { id: string; title: string; lat: number; lng: number } =>
+                            Boolean(x),
+                        );
+                      const dirUrl = buildDayGoogleMapsDirUrl(routeStops);
+                      if (!dirUrl) return null;
+                      return (
+                        <a
+                          href={dirUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#171A1D] hover:underline"
+                        >
+                          <span>导航</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      );
+                    })()}
+                  </div>
                 </div>
               )}
+
+              {/* One-click Starter Route Card (shown when day has 0 non-flight stops, including Day 1 / Day 5) */}
+              {selectedDay.items.filter((i) => i.kind !== 'flight').length === 0 &&
+                DAY_STARTER_ROUTES[selectedDay.id] && (
+                  <div className="rounded-[12px] border border-[#C9D8E0] bg-[#F3F7F9] p-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#171A1D]">
+                          <Route className="h-4 w-4 shrink-0 text-[#2B5972]" />
+                          <span>{DAY_STARTER_ROUTES[selectedDay.id].title}</span>
+                        </div>
+                        <p className="mt-1 text-[12px] leading-[1.55] text-[#4C5459]">
+                          {DAY_STARTER_ROUTES[selectedDay.id].summary}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[#2B5972]">
+                        生成后会在右侧地图绘出真实道路路径（可随时撤销或微调）
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onApplyStarterRoute(selectedDay.id)}
+                        className="btn-ink inline-flex shrink-0 items-center gap-1 rounded-[8px] px-3 py-1.5 text-[12px] font-medium"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>一键生成路径</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
               {/* Holiday / Flight Risk Banner */}
               {selectedDay.holidayTip && (
@@ -1327,6 +1400,8 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
             onToggleWishlistVote={onToggleWishlistVote}
             onEditTimelineItem={handleOpenEditModal}
             onDeleteTimelineItem={onDeleteItem}
+            onOptimizeDayRoute={onOptimizeDayRoute}
+            onApplyStarterRoute={onApplyStarterRoute}
             focusRequest={focusRequest}
             regionRequest={regionRequest}
           />

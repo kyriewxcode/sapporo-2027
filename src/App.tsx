@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { arrayMove } from '@dnd-kit/sortable';
 import { INITIAL_TRIP_STATE, mergeCuratedWishlist } from './data/initialTrip';
 import { resolveWishlistCoords } from './data/placeCoords';
+import { DAY_STARTER_ROUTES, optimizeDayItemsOrder } from './lib/routePlanner';
 import {
   absorbInviteHash,
   loadLocalCache,
@@ -430,6 +431,99 @@ export function App() {
     );
   };
 
+  const handleOptimizeDayRoute = (dayId: string) => {
+    const targetDay = tripRef.current.days.find((d) => d.id === dayId);
+    if (!targetDay) return;
+    const result = optimizeDayItemsOrder(targetDay.items, tripRef.current.wishlist);
+    if (!result.changed) {
+      showToast('当前顺序已经是最顺路路线');
+      return;
+    }
+    const snapshot = tripRef.current;
+    commitTrip(
+      (prev) => ({
+        ...prev,
+        days: prev.days.map((d) => (d.id === dayId ? { ...d, items: result.items } : d)),
+      }),
+      `已按地理顺路重排，少绕路约 ${result.savedKm.toFixed(1)} km`,
+      {
+        label: '撤销',
+        onClick: () =>
+          commitTrip(() => ({ ...snapshot, version: tripRef.current.version }), '已恢复原顺序'),
+      },
+    );
+  };
+
+  const handleApplyStarterRoute = (dayId: string) => {
+    const template = DAY_STARTER_ROUTES[dayId];
+    if (!template) return;
+    const snapshot = tripRef.current;
+    const targetDay = snapshot.days.find((d) => d.id === dayId);
+    if (!targetDay) return;
+
+    const existingOriginIds = new Set(
+      targetDay.items.map((i) => i.wishlistOriginId).filter(Boolean),
+    );
+    const createdItems: TimelineItem[] = [];
+    const addedWishIds = new Set<string>();
+
+    template.stops.forEach((spec) => {
+      if (existingOriginIds.has(spec.wishId)) return;
+      const wish = snapshot.wishlist.find((w) => w.id === spec.wishId);
+      if (!wish) return;
+      const coords = resolveWishlistCoords(wish);
+      createdItems.push({
+        id: createId('item'),
+        kind: mapWishCategoryToTimelineKind(wish.category),
+        time: spec.time,
+        endTime: spec.endTime,
+        title: wish.title,
+        subtitle: wish.jpName,
+        area: wish.area,
+        location: wish.jpName || wish.title,
+        notes: [wish.holidayNote, wish.notes].filter(Boolean).join(' · '),
+        mapUrl: wish.mapUrl,
+        lat: coords.lat,
+        lng: coords.lng,
+        addedBy: activeTraveler,
+        wishlistOriginId: wish.id,
+      });
+      addedWishIds.add(wish.id);
+    });
+
+    if (createdItems.length === 0) {
+      showToast('这一天已包含推荐路线里的所有站点');
+      return;
+    }
+
+    commitTrip(
+      (prev) => ({
+        ...prev,
+        days: prev.days.map((day) => {
+          if (day.id !== dayId) return day;
+          if (day.id === '2027-01-03') {
+            const flightIdx = day.items.findIndex((i) => i.kind === 'flight');
+            if (flightIdx >= 0) {
+              const copy = [...day.items];
+              copy.splice(flightIdx, 0, ...createdItems);
+              return { ...day, items: copy };
+            }
+          }
+          return { ...day, items: [...day.items, ...createdItems] };
+        }),
+        wishlist: prev.wishlist.map((w) =>
+          addedWishIds.has(w.id) ? { ...w, scheduledDayId: dayId } : w,
+        ),
+      }),
+      `已为 ${targetDay.dateLabel} 生成 ${createdItems.length} 站推荐路径`,
+      {
+        label: '撤销',
+        onClick: () =>
+          commitTrip(() => ({ ...snapshot, version: tripRef.current.version }), '已撤销推荐路径'),
+      },
+    );
+  };
+
   const handleToggleWishlistVote = (wishId: string) => {
     commitTrip((prev) => ({
       ...prev,
@@ -663,6 +757,8 @@ export function App() {
             onUpdateFlightMeta={handleUpdateFlightMeta}
             onUpdateDayMeta={handleUpdateDayMeta}
             onPromoteWishlistToDay={handlePromoteWishlistToDay}
+            onOptimizeDayRoute={handleOptimizeDayRoute}
+            onApplyStarterRoute={handleApplyStarterRoute}
             onToggleWishlistVote={handleToggleWishlistVote}
             onJumpToWishlist={() => handleSelectTab('wishlist')}
           />
