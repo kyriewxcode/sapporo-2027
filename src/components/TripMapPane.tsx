@@ -16,6 +16,9 @@ import {
   X,
   AlertTriangle,
   Crosshair,
+  Download,
+  Check,
+  Loader2,
 } from 'lucide-react';
 import type {
   TimelineItem,
@@ -35,9 +38,15 @@ import {
   type RegionPreset,
 } from '../data/placeCoords';
 import { getWishlistScene } from '../lib/scenes';
+import {
+  TILE_CACHE_NAME,
+  getCachedTileCount,
+  precacheHokkaidoTiles,
+  type PrecacheProgress,
+} from '../lib/mapTileCache';
 import { ScenePicture } from './ScenePicture';
 
-export type MapBasemap = 'arcgis-topo' | 'arcgis-street' | 'osm';
+export type MapBasemap = 'osm' | 'arcgis-topo' | 'arcgis-street';
 export type CandidateFilter = '全部' | '双方心动' | WishlistCategory;
 
 export type MapSelection =
@@ -75,6 +84,12 @@ const BASEMAP_CONFIG: Record<
   MapBasemap,
   { label: string; url: string; attribution: string; maxZoom: number }
 > = {
+  osm: {
+    label: '极速街道',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19,
+  },
   'arcgis-topo': {
     label: '地形浅图',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
@@ -87,13 +102,89 @@ const BASEMAP_CONFIG: Record<
     attribution: 'Tiles &copy; Esri',
     maxZoom: 19,
   },
-  osm: {
-    label: 'OSM 详图',
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors',
-    maxZoom: 19,
-  },
 };
+
+/**
+ * Custom Leaflet TileLayer backed directly by browser CacheStorage.
+ * Serves cached Hokkaido tiles in <2ms without waiting for Service Worker claim,
+ * and falls back cleanly to network + background caching on miss.
+ */
+class CachedTileLayer extends L.TileLayer {
+  private objectUrls = new WeakMap<HTMLImageElement, string>();
+
+  createTile(coords: L.Coords, done: L.DoneCallback): HTMLElement {
+    const tile = document.createElement('img');
+    tile.alt = '';
+    tile.setAttribute('role', 'presentation');
+    tile.decoding = 'async';
+
+    const tileUrl = this.getTileUrl(coords);
+
+    const loadFromNetwork = () => {
+      if (this.options.crossOrigin || this.options.crossOrigin === '') {
+        tile.crossOrigin =
+          this.options.crossOrigin === true ? '' : this.options.crossOrigin;
+      }
+      L.DomEvent.on(tile, 'load', () => done(undefined, tile));
+      L.DomEvent.on(tile, 'error', (e) => done(e as unknown as Error, tile));
+      tile.src = tileUrl;
+    };
+
+    if (typeof window === 'undefined' || !('caches' in window)) {
+      loadFromNetwork();
+      return tile;
+    }
+
+    const renderFromResponse = (res: Response) =>
+      res.blob().then((blob) => {
+        const objUrl = URL.createObjectURL(blob);
+        this.objectUrls.set(tile, objUrl);
+        L.DomEvent.on(tile, 'load', () => done(undefined, tile));
+        L.DomEvent.on(tile, 'error', () => {
+          URL.revokeObjectURL(objUrl);
+          this.objectUrls.delete(tile);
+          loadFromNetwork();
+        });
+        tile.src = objUrl;
+      });
+
+    caches
+      .open(TILE_CACHE_NAME)
+      .then(async (cache) => {
+        const matched = await cache.match(tileUrl);
+        if (matched && matched.type !== 'opaque') {
+          await renderFromResponse(matched);
+          return;
+        }
+        const netRes = await fetch(tileUrl, { mode: 'cors' });
+        if (!netRes.ok) {
+          loadFromNetwork();
+          return;
+        }
+        cache.put(tileUrl, netRes.clone()).catch(() => {});
+        await renderFromResponse(netRes);
+      })
+      .catch(() => {
+        loadFromNetwork();
+      });
+
+    return tile;
+  }
+
+  protected _removeTile(key: string): void {
+    const tileEntry = (this as unknown as { _tiles?: Record<string, { el?: HTMLImageElement }> })
+      ._tiles?.[key];
+    if (tileEntry?.el) {
+      const objUrl = this.objectUrls.get(tileEntry.el);
+      if (objUrl) {
+        URL.revokeObjectURL(objUrl);
+        this.objectUrls.delete(tileEntry.el);
+      }
+    }
+    // @ts-expect-error Leaflet internal method
+    super._removeTile(key);
+  }
+}
 
 const CATEGORY_COLORS: Record<WishlistCategory, string> = {
   美食: '#C25934',
@@ -147,12 +238,15 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   const scheduledLayerRef = useRef<L.LayerGroup | null>(null);
 
   const hasInitialFramedRef = useRef(false);
-  const [basemap, setBasemap] = useState<MapBasemap>('arcgis-topo');
+  const precacheAbortRef = useRef<AbortController | null>(null);
+  const [basemap, setBasemap] = useState<MapBasemap>('osm');
   const [showCandidates, setShowCandidates] = useState(true);
   const [showHubs, setShowHubs] = useState(true);
   const [candidateFilter, setCandidateFilter] = useState<CandidateFilter>('全部');
   const [activeRegion, setActiveRegion] = useState<RegionPreset['id']>('sapporo');
   const [zoomLevel, setZoomLevel] = useState<number>(13);
+  const [cachedCount, setCachedCount] = useState<number>(0);
+  const [precaching, setPrecaching] = useState<PrecacheProgress | null>(null);
 
   // Resolve geocoded stops per day
   const geocodedByDay = useMemo(() => {
@@ -277,7 +371,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Swap tile layer when basemap changes
+  // Swap tile layer when basemap changes (using CacheStorage-backed fast tile layer)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -285,13 +379,64 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
       tileLayerRef.current.remove();
     }
     const cfg = BASEMAP_CONFIG[basemap];
-    const layer = L.tileLayer(cfg.url, {
+    const layer = new CachedTileLayer(cfg.url, {
       attribution: cfg.attribution,
       maxZoom: cfg.maxZoom,
+      keepBuffer: 4,
+      updateWhenZooming: false,
+      updateWhenIdle: false,
+      crossOrigin: 'anonymous',
     });
     layer.addTo(map);
     tileLayerRef.current = layer;
   }, [basemap]);
+
+  // Read cached tile count & gently warm core Hokkaido overview + Sapporo + Otaru tiles in idle time
+  useEffect(() => {
+    let cancelled = false;
+    getCachedTileCount().then((n) => {
+      if (!cancelled) setCachedCount(n);
+    });
+
+    if (compactControls) return () => { cancelled = true; };
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      precacheHokkaidoTiles(basemap, 'light', undefined, controller.signal).then(() => {
+        if (!cancelled) {
+          getCachedTileCount().then((n) => {
+            if (!cancelled) setCachedCount(n);
+          });
+        }
+      });
+    }, 1800);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [basemap, compactControls]);
+
+  const handleFullPrecache = async () => {
+    if (precaching) {
+      precacheAbortRef.current?.abort();
+      setPrecaching(null);
+      return;
+    }
+    const controller = new AbortController();
+    precacheAbortRef.current = controller;
+    setPrecaching({ done: 0, total: 1, cached: 0 });
+    await precacheHokkaidoTiles(
+      basemap,
+      'full',
+      (p) => setPrecaching(p),
+      controller.signal,
+    );
+    const totalNow = await getCachedTileCount();
+    setCachedCount(totalNow);
+    setPrecaching(null);
+  };
 
   // Safe camera movement helpers (guard against 0x0 hidden containers in Leaflet)
   const safeMoveTo = (center: [number, number], zoom: number, animate = true) => {
@@ -655,7 +800,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   }, [selection, activeDayStops, trip.wishlist, trip.days, scheduledWishlistIds, geocodedByDay]);
 
   const cycleBasemap = () => {
-    const order: MapBasemap[] = ['arcgis-topo', 'arcgis-street', 'osm'];
+    const order: MapBasemap[] = ['osm', 'arcgis-topo', 'arcgis-street'];
     const next = order[(order.indexOf(basemap) + 1) % order.length];
     setBasemap(next);
   };
@@ -706,9 +851,45 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
             )}
           </div>
 
-          {/* Right utility pills: Hubs + Basemap */}
+          {/* Right utility pills: Hubs + Basemap + Offline Cache */}
           {!compactControls && (
-            <div className="pointer-events-auto hidden shrink-0 items-center gap-1 rounded-[10px] border border-[#D8DBD4]/95 bg-[#FFFFFF]/95 p-1 shadow-[0_2px_10px_rgba(23,26,29,0.08)] backdrop-blur-md sm:flex">
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-[10px] border border-[#D8DBD4]/95 bg-[#FFFFFF]/95 p-1 shadow-[0_2px_10px_rgba(23,26,29,0.08)] backdrop-blur-md">
+              <button
+                type="button"
+                onClick={handleFullPrecache}
+                title={
+                  precaching
+                    ? '点击取消离线缓存'
+                    : '预先把札幌、小樽、定山溪、登别、新千岁核心底图存到本机浏览器，二次打开与切换片区 0 延迟且离线可用'
+                }
+                className={`inline-flex items-center gap-1 rounded-[7px] px-2 py-1 text-[11.5px] transition-colors ${
+                  precaching
+                    ? 'bg-[#EEF4F7] font-medium text-[#2B5972]'
+                    : cachedCount >= 70
+                      ? 'bg-[#EEF5F1] font-medium text-[#2B5C4D] hover:bg-[#E2EFE8]'
+                      : 'text-[#4C5459] hover:bg-[#ECEEE8] hover:text-[#171A1D]'
+                }`}
+              >
+                {precaching ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <span className="tabular">
+                      缓存 {precaching.done}/{precaching.total}
+                    </span>
+                  </>
+                ) : cachedCount >= 70 ? (
+                  <>
+                    <Check className="h-3 w-3" />
+                    <span className="tabular">已缓存 {cachedCount}</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-3 w-3" />
+                    <span>离线缓存</span>
+                  </>
+                )}
+              </button>
+              <span className="h-3.5 w-px bg-[#E0E3DC]" aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => setShowHubs((v) => !v)}
@@ -725,7 +906,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
               <button
                 type="button"
                 onClick={cycleBasemap}
-                title="切换地图底图风格（地形浅图 / 街道详图 / OSM 详图）"
+                title="切换地图底图风格（极速街道 / 地形浅图 / 街道详图）"
                 className="inline-flex items-center gap-1 rounded-[7px] px-2 py-1 text-[11.5px] text-[#4C5459] transition-colors hover:bg-[#ECEEE8] hover:text-[#171A1D]"
               >
                 <Layers className="h-3 w-3" />
