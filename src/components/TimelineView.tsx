@@ -1382,7 +1382,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
       {(isSplitLayout || mobilePane === 'map') && (
         <section
           aria-label="北海道互动路线地图"
-          className={`relative min-w-0 flex-1 ${
+          className={`relative isolate z-0 min-w-0 flex-1 ${
             !isSplitLayout
               ? 'h-[calc(100vh-180px)] min-h-[460px] w-full'
               : 'h-full min-h-[480px]'

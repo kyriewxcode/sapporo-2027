@@ -993,7 +993,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
 
   return (
     <div
-      className={`relative h-full w-full overflow-hidden bg-[#E5E8E2] select-none ${className}`}
+      className={`relative isolate z-0 h-full w-full overflow-hidden bg-[#E5E8E2] select-none ${className}`}
     >
       {/* Leaflet Canvas */}
       <div ref={containerRef} className="h-full w-full" aria-label="北海道互动行程地图" />
