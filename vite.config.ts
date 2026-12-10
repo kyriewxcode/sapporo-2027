@@ -97,6 +97,9 @@ function localTripApiPlugin(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), localTripApiPlugin()],
+  build: {
+    cssTarget: 'chrome90',
+  },
   server: {
     host: true,
     port: 5173,

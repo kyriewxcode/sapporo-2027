@@ -113,6 +113,8 @@ export const TimelineItemModal: React.FC<TimelineItemModalProps> = ({
         transitFromPrev: transitFromPrev.trim() || undefined,
         bookingCode: bookingCode.trim() || undefined,
         mapUrl: resolvedMap || undefined,
+        lat: initialItem?.lat,
+        lng: initialItem?.lng,
         notes: notes.trim() || undefined,
         isKeyEvent,
         wishlistOriginId: initialItem?.wishlistOriginId,

@@ -267,3 +267,211 @@ select:focus-visible {
   outline: 1.5px solid var(--glacier);
   outline-offset: 3px;
 }
+
+/* ===== Hokkaido Interactive Map Styling (Leaflet overrides) ===== */
+.leaflet-container {
+  font-family: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background-color: #E4E8E3;
+}
+
+.leaflet-tile-pane {
+  filter: saturate(0.74) contrast(0.96) brightness(1.02);
+}
+
+.leaflet-control-zoom {
+  border: 1px solid #D8DBD4 !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(23, 26, 29, 0.08) !important;
+}
+
+.leaflet-control-zoom a {
+  width: 32px !important;
+  height: 32px !important;
+  line-height: 30px !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  color: #171A1D !important;
+  border-bottom-color: #E6E8E2 !important;
+  font-size: 16px !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #F4F5F1 !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.78) !important;
+  color: #616A70 !important;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #4C5459 !important;
+}
+
+/* Numbered Scheduled Stop Pin */
+.hokkaido-stop-icon,
+.hokkaido-wish-icon,
+.hokkaido-hub-icon {
+  background: transparent;
+  border: none;
+}
+
+.hokkaido-stop-pin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background-color: var(--pin-bg, #171A1D);
+  color: #FFFFFF;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 3px 10px rgba(16, 20, 24, 0.28);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+  cursor: pointer;
+}
+
+.hokkaido-stop-pin:hover,
+.hokkaido-stop-pin.is-selected {
+  transform: scale(1.16);
+  box-shadow: 0 0 0 4px rgba(43, 89, 114, 0.28), 0 5px 14px rgba(16, 20, 24, 0.34);
+}
+
+.hokkaido-stop-pin.is-flight {
+  border-style: solid;
+  background-color: #2B5972;
+}
+
+.hokkaido-stop-num {
+  font-family: "Bodoni Moda", "Hanken Grotesk", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Wishlist Discovery Marker */
+.hokkaido-wish-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+
+.hokkaido-wish-core {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background-color: var(--dot-color, #2B5972);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(16, 20, 24, 0.28);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.hokkaido-wish-dot.is-mutual .hokkaido-wish-core {
+  width: 14px;
+  height: 14px;
+  background-color: #B4342B;
+  box-shadow: 0 0 0 3px rgba(180, 52, 43, 0.22), 0 2px 6px rgba(16, 20, 24, 0.3);
+}
+
+.hokkaido-wish-dot.is-other-day .hokkaido-wish-core {
+  opacity: 0.55;
+}
+
+.hokkaido-wish-dot:hover .hokkaido-wish-core,
+.hokkaido-wish-dot.is-selected .hokkaido-wish-core {
+  transform: scale(1.38);
+  box-shadow: 0 0 0 4px rgba(23, 26, 29, 0.18), 0 3px 10px rgba(16, 20, 24, 0.32);
+}
+
+/* Quiet Geographic Hub Reference Label */
+.hokkaido-hub-badge {
+  position: relative;
+  transform: translate(6px, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 2px 7px 2px 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(200, 205, 198, 0.9);
+  box-shadow: 0 1px 4px rgba(16, 20, 24, 0.08);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.hokkaido-hub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: #2B5972;
+  flex-shrink: 0;
+}
+
+.hokkaido-hub-airport .hokkaido-hub-dot {
+  background-color: #B4342B;
+}
+
+.hokkaido-hub-region .hokkaido-hub-dot {
+  background-color: #2B5C4D;
+}
+
+.hokkaido-hub-text {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 1.2;
+}
+
+.hokkaido-hub-text strong {
+  font-size: 11px;
+  font-weight: 600;
+  color: #171A1D;
+}
+
+.hokkaido-hub-text small {
+  font-size: 10px;
+  color: #525A60;
+}
+
+/* Clean Editorial Tooltip */
+.hokkaido-leaflet-tooltip {
+  background: rgba(23, 26, 29, 0.94) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  padding: 5px 9px !important;
+  box-shadow: 0 4px 14px rgba(16, 20, 24, 0.24) !important;
+  color: #F6F7F5 !important;
+}
+
+.hokkaido-leaflet-tooltip::before {
+  border-top-color: rgba(23, 26, 29, 0.94) !important;
+}
+
+.hokkaido-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hokkaido-tooltip-meta {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: rgba(246, 247, 245, 0.72);
+}
+
+.hokkaido-tooltip strong {
+  font-size: 12px;
+  font-weight: 500;
+  color: #FFFFFF;
+}

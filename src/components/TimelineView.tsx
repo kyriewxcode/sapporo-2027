@@ -27,10 +27,16 @@ import {
   ExternalLink,
   Check,
   AlertTriangle,
-  ArrowDown,
-  ArrowRight,
   ArrowUpDown,
   X,
+  MapPin,
+  Map as MapIcon,
+  List,
+  Compass,
+  Route,
+  ChevronRight,
+  Search,
+  Sparkles,
 } from 'lucide-react';
 import type {
   AreaTag,
@@ -42,10 +48,18 @@ import type {
   TripState,
   WishlistItem,
 } from '../types/trip';
-import { DAY_SCENES, HERO_ALPINE, getWishlistScene, preloadDayHeroScenes } from '../lib/scenes';
+import { getWishlistScene } from '../lib/scenes';
+import {
+  DAY_ROUTE_COLORS,
+  estimateTransitBetween,
+  resolveTimelineItemCoords,
+  resolveWishlistCoords,
+  type RegionPreset,
+} from '../data/placeCoords';
 import { FlightTicketCard } from './FlightTicketCard';
 import { ScenePicture } from './ScenePicture';
 import { TimelineItemModal } from './TimelineItemModal';
+import { TripMapPane, type MapSelection } from './TripMapPane';
 
 interface TimelineViewProps {
   trip: TripState;
@@ -77,21 +91,28 @@ const KIND_LABELS: Record<Exclude<TimelineItemKind, 'flight'>, string> = {
   note: '备忘',
 };
 
-const DAY_SCOPE_LABELS: Record<string, string> = {
-  '2026-12-30': 'CAN → HKG → CTS',
-  '2026-12-31': '小樽运河 · 札幌大晦日',
-  '2027-01-01': '札幌 · 北海道神宫初诣',
-  '2027-01-02': '定山溪雪见温泉 · 札幌',
-  '2027-01-03': 'CTS → HKG → CAN',
-  '2027-01-04': 'HKG → CAN · 抵穗',
-};
+const QUICK_REGION_CARDS: {
+  regionId: RegionPreset['id'];
+  area: AreaTag;
+  title: string;
+  hint: string;
+}[] = [
+  { regionId: 'sapporo', area: '札幌', title: '札幌市区', hint: '大通 · 薄野 · 圆山 · 美食' },
+  { regionId: 'otaru', area: '小樽', title: '小樽运河', hint: 'JR 35分 · 运河 · 堺町通' },
+  { regionId: 'jozankei', area: '定山溪', title: '定山溪温泉', hint: '巴士 60分 · 雪见露天汤' },
+  { regionId: 'noboribetsu', area: '登别', title: '登别地狱谷', hint: 'JR+巴士 90分 · 火山温泉' },
+];
 
 interface SortableNodeProps {
   item: TimelineItem;
   index: number;
   total: number;
+  mapSeq?: number;
+  stationHint?: string;
+  isSelectedOnMap: boolean;
   reordering: boolean;
   trip: TripState;
+  onFocusOnMap: () => void;
   onEdit: (item: TimelineItem) => void;
   onDelete: (itemId: string) => void;
   onMoveStep: (itemId: string, dir: 'up' | 'down') => void;
@@ -102,8 +123,12 @@ const SortableTimelineNode: React.FC<SortableNodeProps> = ({
   item,
   index,
   total,
+  mapSeq,
+  stationHint,
+  isSelectedOnMap,
   reordering,
   trip,
+  onFocusOnMap,
   onEdit,
   onDelete,
   onMoveStep,
@@ -129,68 +154,94 @@ const SortableTimelineNode: React.FC<SortableNodeProps> = ({
       <div className="flex items-center gap-0.5 border-l border-[#E2E5DE] pl-1.5">
         <button
           type="button"
-          onClick={() => onMoveStep(item.id, 'up')}
+          onClick={(e) => {
+            e.stopPropagation();
+            onMoveStep(item.id, 'up');
+          }}
           disabled={index === 0}
           aria-label="上移此节点"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[#525A60] active:scale-90 hover:bg-[#ECEEE8] hover:text-[#171A1D] disabled:opacity-25"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[#525A60] active:scale-90 hover:bg-[#ECEEE8] hover:text-[#171A1D] disabled:opacity-25"
         >
-          <ChevronUp className="h-4 w-4" />
+          <ChevronUp className="h-3.5 w-3.5" />
         </button>
         <button
           type="button"
-          onClick={() => onMoveStep(item.id, 'down')}
+          onClick={(e) => {
+            e.stopPropagation();
+            onMoveStep(item.id, 'down');
+          }}
           disabled={index === total - 1}
           aria-label="下移此节点"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[#525A60] active:scale-90 hover:bg-[#ECEEE8] hover:text-[#171A1D] disabled:opacity-25"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[#525A60] active:scale-90 hover:bg-[#ECEEE8] hover:text-[#171A1D] disabled:opacity-25"
         >
-          <ChevronDown className="h-4 w-4" />
+          <ChevronDown className="h-3.5 w-3.5" />
         </button>
         <button
           type="button"
           {...attributes}
           {...listeners}
           aria-label="拖拽调整顺序"
-          className="inline-flex h-8 w-8 cursor-grab items-center justify-center rounded-[6px] text-[#525A60] hover:bg-[#ECEEE8] active:cursor-grabbing"
+          className="inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-[6px] text-[#525A60] hover:bg-[#ECEEE8] active:cursor-grabbing"
         >
-          <GripVertical className="h-4 w-4" />
+          <GripVertical className="h-3.5 w-3.5" />
         </button>
       </div>
     ) : null;
 
-  const hasLongNotes = Boolean(item.notes && item.notes.length > 56);
+  const hasLongNotes = Boolean(item.notes && item.notes.length > 52);
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={item.kind === 'flight' && item.flight?.transferAfter ? 'mb-0' : 'mb-4 last:mb-0'}
-    >
+    <div ref={setNodeRef} style={style} data-timeline-item-id={item.id}>
       {item.kind === 'flight' && item.flight ? (
-        <FlightTicketCard
-          flight={item.flight}
-          notes={item.notes}
-          travelers={trip.travelers}
-          legLabel={String(index + 1).padStart(2, '0')}
-          headerRight={reorderControls}
-          onUpdateFlightMeta={(patch) => onUpdateFlightMeta(item.id, patch)}
-        />
+        <div
+          onClick={mapSeq ? onFocusOnMap : undefined}
+          className={mapSeq ? 'cursor-pointer' : ''}
+        >
+          <FlightTicketCard
+            flight={item.flight}
+            notes={item.notes}
+            travelers={trip.travelers}
+            compact
+            legLabel={mapSeq ? `#${mapSeq}` : String(index + 1).padStart(2, '0')}
+            headerRight={reorderControls}
+            onUpdateFlightMeta={(patch) => onUpdateFlightMeta(item.id, patch)}
+          />
+        </div>
       ) : (
-        <article className="overflow-hidden rounded-[14px] border border-[#D8DBD4] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(23,26,29,0.04)]">
-          {/* Clean Card Header Strip — Time & Category on Left, Actions on Right */}
-          <div className="flex items-center justify-between gap-2 border-b border-[#ECEEE9] bg-[#F7F8F5] px-4 py-2 sm:px-5">
-            <div className="flex min-w-0 items-baseline gap-2.5">
-              <span className="font-numeral text-[20px] leading-none font-normal tracking-[-0.02em] text-[#171A1D] sm:text-[22px]">
+        <article
+          onClick={onFocusOnMap}
+          className={`group cursor-pointer overflow-hidden rounded-[12px] border bg-[#FFFFFF] transition-colors ${
+            isSelectedOnMap
+              ? 'border-[#2B5972] ring-1 ring-[#2B5972]/25'
+              : 'border-[#D8DBD4] hover:border-[#A7AEA9]'
+          }`}
+        >
+          {/* Compact Card Header */}
+          <div className="flex items-center justify-between gap-2 border-b border-[#EFEFE9] bg-[#F8F9F6] px-3.5 py-2">
+            <div className="flex min-w-0 items-center gap-2">
+              {mapSeq ? (
+                <span
+                  className={`font-numeral inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full text-[12px] font-medium ${
+                    isSelectedOnMap
+                      ? 'bg-[#2B5972] text-[#FFFFFF]'
+                      : 'bg-[#171A1D] text-[#FFFFFF]'
+                  }`}
+                >
+                  {mapSeq}
+                </span>
+              ) : null}
+              <span className="font-numeral text-[17px] leading-none font-normal tracking-[-0.02em] text-[#171A1D]">
                 {item.time}
               </span>
               {item.endTime && (
-                <span className="tabular text-[12px] text-[#616A70]">– {item.endTime}</span>
+                <span className="tabular text-[11.5px] text-[#616A70]">– {item.endTime}</span>
               )}
-              <span className="truncate text-[11.5px] tracking-[0.06em] text-[#525A60]">
+              <span className="truncate text-[11px] tracking-[0.04em] text-[#525A60]">
                 {KIND_LABELS[item.kind === 'flight' ? 'note' : item.kind]}
                 {item.area && item.area !== '其他' ? ` · ${item.area}` : ''}
               </span>
               {item.isKeyEvent && (
-                <span className="shrink-0 rounded-full bg-[#FCF4F2] px-2 py-0.5 text-[11px] font-medium text-[#B4342B]">
+                <span className="shrink-0 rounded-full bg-[#FCF4F2] px-1.5 py-0.5 text-[10.5px] font-medium text-[#B4342B]">
                   重点
                 </span>
               )}
@@ -199,23 +250,26 @@ const SortableTimelineNode: React.FC<SortableNodeProps> = ({
             {reorderControls ? (
               reorderControls
             ) : (
-              <div className="flex shrink-0 items-center gap-0.5 text-[12px]">
+              <div
+                className="flex shrink-0 items-center gap-0.5 text-[11.5px]"
+                onClick={(e) => e.stopPropagation()}
+              >
                 {item.mapUrl && (
                   <a
                     href={item.mapUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-9 items-center gap-1 rounded-[6px] px-2 text-[#2B5972] hover:bg-[#ECEEE8]"
+                    title="在 Google Maps 中打开"
+                    className="inline-flex h-7 items-center gap-0.5 rounded-[6px] px-1.5 text-[#2B5972] hover:bg-[#ECEEE8]"
                   >
-                    <span>地图</span>
-                    <ExternalLink className="h-3 w-3 opacity-70" />
+                    <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
                 <button
                   type="button"
                   onClick={() => onEdit(item)}
                   aria-label="编辑行程节点"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] text-[#525A60] transition-colors active:scale-90 hover:bg-[#ECEEE8] hover:text-[#171A1D]"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[#525A60] transition-colors hover:bg-[#ECEEE8] hover:text-[#171A1D]"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                 </button>
@@ -223,7 +277,7 @@ const SortableTimelineNode: React.FC<SortableNodeProps> = ({
                   type="button"
                   onClick={() => onDelete(item.id)}
                   aria-label="删除行程节点"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] text-[#525A60] transition-colors active:scale-90 hover:bg-[#FCF4F2] hover:text-[#B4342B]"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-[#525A60] transition-colors hover:bg-[#FCF4F2] hover:text-[#B4342B]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -231,28 +285,35 @@ const SortableTimelineNode: React.FC<SortableNodeProps> = ({
             )}
           </div>
 
-          {/* Card Content Body — Calm & Uncluttered */}
-          <div className="px-4 py-3.5 sm:px-5 sm:py-4">
-            <h3 className="font-editorial text-[19px] leading-snug font-normal tracking-[0.02em] text-[#171A1D] sm:text-[21px]">
+          {/* Card Content Body */}
+          <div className="px-3.5 py-3">
+            <h3 className="font-editorial text-[16.5px] leading-snug font-normal tracking-[0.02em] text-[#171A1D]">
               {item.title}
             </h3>
 
-            {(item.subtitle || item.location) && (
-              <p className="mt-1 text-[12.5px] text-[#616A70]">
-                {[item.subtitle, item.location].filter(Boolean).join(' · ')}
+            {(stationHint || item.subtitle) && (
+              <p className="mt-1 flex items-center gap-1.5 text-[11.5px] text-[#616A70]">
+                {stationHint && (
+                  <span className="inline-flex items-center gap-1 text-[#2B5972]">
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    <span>{stationHint}</span>
+                  </span>
+                )}
+                {stationHint && item.subtitle && <span className="opacity-45">·</span>}
+                {item.subtitle && <span className="truncate">{item.subtitle}</span>}
               </p>
             )}
 
             {item.transitFromPrev && (
-              <p className="mt-2 inline-flex items-center rounded-[6px] bg-[#F2F6F8] px-2.5 py-1 text-[12px] text-[#2B5972]">
-                前往 · {item.transitFromPrev}
+              <p className="mt-2 inline-flex items-center rounded-[6px] bg-[#F2F6F8] px-2 py-0.5 text-[11.5px] text-[#2B5972]">
+                交通备注 · {item.transitFromPrev}
               </p>
             )}
 
             {item.notes && (
-              <div className="mt-2.5">
+              <div className="mt-2" onClick={(e) => e.stopPropagation()}>
                 <p
-                  className={`text-[13px] leading-[1.7] text-[#4C5459] ${
+                  className={`text-[12.5px] leading-[1.65] text-[#4C5459] ${
                     hasLongNotes && !noteExpanded ? 'line-clamp-2' : ''
                   }`}
                 >
@@ -262,20 +323,20 @@ const SortableTimelineNode: React.FC<SortableNodeProps> = ({
                   <button
                     type="button"
                     onClick={() => setNoteExpanded((v) => !v)}
-                    className="mt-1 text-[12px] text-[#2B5972] hover:underline"
+                    className="mt-0.5 text-[11.5px] text-[#2B5972] hover:underline"
                   >
-                    {noteExpanded ? '收起说明' : '展开全部'}
+                    {noteExpanded ? '收起' : '展开全部'}
                   </button>
                 )}
               </div>
             )}
 
             {(item.bookingCode || addedByProfile) && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0F2ED] pt-2.5 text-[11.5px] text-[#616A70]">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0F2ED] pt-2 text-[11px] text-[#616A70]">
                 {item.bookingCode ? (
                   <span>
                     凭证号{' '}
-                    <span className="font-numeral ml-1 text-[15px] tracking-[0.05em] text-[#2B5972]">
+                    <span className="font-numeral ml-1 text-[14px] tracking-[0.05em] text-[#2B5972]">
                       {item.bookingCode}
                     </span>
                   </span>
@@ -283,7 +344,7 @@ const SortableTimelineNode: React.FC<SortableNodeProps> = ({
                   <span />
                 )}
                 {addedByProfile && (
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1">
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
                         addedByProfile.id === 'a' ? 'bg-[#2B5972]' : 'bg-[#2B5C4D]'
@@ -316,7 +377,34 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   onToggleWishlistVote,
   onJumpToWishlist,
 }) => {
+  const [isSplitLayout, setIsSplitLayout] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+  );
+  const [viewMode, setViewMode] = useState<'day' | 'overview'>('day');
+  const [mobilePane, setMobilePane] = useState<'list' | 'map'>('list');
+  const [mobileMiniMapOpen, setMobileMiniMapOpen] = useState(true);
+
+  useEffect(() => {
+    const mql = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsSplitLayout(e.matches);
+    setIsSplitLayout(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+  const [mapSelection, setMapSelection] = useState<MapSelection>(null);
+  const [focusRequest, setFocusRequest] = useState<{
+    lat: number;
+    lng: number;
+    zoom?: number;
+    nonce: number;
+  } | null>(null);
+  const [regionRequest, setRegionRequest] = useState<{
+    regionId: RegionPreset['id'];
+    nonce: number;
+  } | null>(null);
+
   const [modalOpen, setModalOpen] = useState(false);
+  const [modalTargetDayId, setModalTargetDayId] = useState(selectedDayId);
   const [editingItem, setEditingItem] = useState<TimelineItem | null>(null);
   const [editingTheme, setEditingTheme] = useState(false);
   const [themeDraft, setThemeDraft] = useState('');
@@ -325,27 +413,13 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   const [drawerQuery, setDrawerQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [reordering, setReordering] = useState(false);
-  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const listScrollRef = useRef<HTMLDivElement | null>(null);
 
   const selectedDay = useMemo(
     () => trip.days.find((d) => d.id === selectedDayId) || trip.days[0],
     [trip.days, selectedDayId],
   );
-
-  const dayScene = DAY_SCENES[selectedDay.id] || HERO_ALPINE;
-
-  const countdownText = useMemo(() => {
-    const now = new Date();
-    const depart = new Date('2026-12-30T05:45:00+08:00');
-    const end = new Date('2027-01-04T02:00:00+08:00');
-    const diffMs = depart.getTime() - now.getTime();
-    if (diffMs > 0) return `距出发 ${Math.ceil(diffMs / (1000 * 60 * 60 * 24))} 天`;
-    if (now.getTime() <= end.getTime()) {
-      const idx = Math.floor((now.getTime() - depart.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-      return `雪国第 ${Math.min(6, Math.max(1, idx))} 日`;
-    }
-    return '冬日圆满归程';
-  }, []);
 
   useEffect(() => {
     setThemeDraft(selectedDay.themeTitle);
@@ -353,10 +427,6 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
     setEditingTheme(false);
     setReordering(false);
   }, [selectedDay.id, selectedDay.themeTitle, selectedDay.sharedNote]);
-
-  useEffect(() => {
-    preloadDayHeroScenes(dayScene.src);
-  }, [dayScene.src]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -372,6 +442,21 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
     };
   }, [drawerOpen]);
 
+  // Scroll left card into view when a timeline pin is clicked on the map
+  useEffect(() => {
+    if (mapSelection?.type !== 'timeline') return;
+    if (viewMode === 'day' && mapSelection.dayId === selectedDay.id) {
+      const container = listScrollRef.current;
+      const cards = container?.querySelectorAll<HTMLElement>('[data-timeline-item-id]');
+      const card = cards
+        ? Array.from(cards).find((el) => el.dataset.timelineItemId === mapSelection.itemId)
+        : null;
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  }, [mapSelection, viewMode, selectedDay.id]);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
@@ -384,6 +469,73 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
       onReorderItems(selectedDay.id, String(active.id), String(over.id));
     }
   };
+
+  // Compute geocoded sequence numbers & inter-stop distances for selectedDay
+  const dayGeoMeta = useMemo(() => {
+    const itemMap: Record<
+      string,
+      {
+        seq: number;
+        lat: number;
+        lng: number;
+        stationHint: string;
+        fromPrev?: ReturnType<typeof estimateTransitBetween>;
+      }
+    > = {};
+
+    let seq = 0;
+    let prevCoord: { lat: number; lng: number } | null = null;
+    let totalKm = 0;
+
+    selectedDay.items.forEach((item) => {
+      const coords = resolveTimelineItemCoords(item, trip.wishlist);
+      if (!coords) return;
+      seq += 1;
+      const fromPrev = prevCoord ? estimateTransitBetween(prevCoord, coords) : undefined;
+      if (fromPrev) totalKm += fromPrev.km;
+      itemMap[item.id] = {
+        seq,
+        lat: coords.lat,
+        lng: coords.lng,
+        stationHint: coords.stationHint,
+        fromPrev,
+      };
+      prevCoord = { lat: coords.lat, lng: coords.lng };
+    });
+
+    return { itemMap, totalStops: seq, totalKm };
+  }, [selectedDay.items, trip.wishlist]);
+
+  // Count wishlist items per area for region starter cards
+  const areaCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    trip.wishlist.forEach((w) => {
+      counts[w.area] = (counts[w.area] || 0) + 1;
+    });
+    return counts;
+  }, [trip.wishlist]);
+
+  // Recommended unscheduled places for blank days
+  const starterSuggestions = useMemo(() => {
+    const preferredArea: AreaTag | null =
+      selectedDay.id === '2026-12-31'
+        ? '小樽'
+        : selectedDay.id === '2027-01-01'
+          ? '札幌'
+          : selectedDay.id === '2027-01-02'
+            ? '定山溪'
+            : null;
+
+    return trip.wishlist
+      .filter((w) => !w.scheduledDayId)
+      .sort((a, b) => {
+        const aPref = preferredArea && a.area === preferredArea ? 1 : 0;
+        const bPref = preferredArea && b.area === preferredArea ? 1 : 0;
+        if (aPref !== bPref) return bPref - aPref;
+        return b.votes.length - a.votes.length;
+      })
+      .slice(0, 5);
+  }, [trip.wishlist, selectedDay.id]);
 
   const quickCandidates = useMemo(() => {
     return trip.wishlist
@@ -420,692 +572,938 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
 
   const isHazardDay = selectedDay.id === '2026-12-30' || selectedDay.id === '2027-01-03';
 
-  const scrollToWorkspace = () => {
-    const aperture = document.getElementById('alpine-aperture');
-    if (aperture) {
-      window.scrollTo({ top: Math.max(0, aperture.offsetHeight - 64), behavior: 'smooth' });
-      return;
-    }
-    document.getElementById('day-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const focusPlaceOnMap = (lat: number, lng: number, zoom = 15) => {
+    setFocusRequest({ lat, lng, zoom, nonce: Date.now() });
   };
 
-  const handleStickySelectDay = (dayId: string) => {
+  const triggerRegionJump = (regionId: RegionPreset['id']) => {
+    setRegionRequest({ regionId, nonce: Date.now() });
+    setMobilePane('map');
+  };
+
+  const handleOpenAddModal = (dayId = selectedDay.id) => {
+    setModalTargetDayId(dayId);
+    setEditingItem(null);
+    setModalOpen(true);
+  };
+
+  const handleOpenEditModal = (dayId: string, item: TimelineItem) => {
+    setModalTargetDayId(dayId);
+    setEditingItem(item);
+    setModalOpen(true);
+  };
+
+  const handleSwitchToDay = (dayId: string) => {
     onSelectDay(dayId);
-    const aperture = document.getElementById('alpine-aperture');
-    if (aperture && window.scrollY > aperture.offsetHeight + 120) {
-      window.scrollTo({ top: Math.max(0, aperture.offsetHeight - 64), behavior: 'smooth' });
-    }
+    setViewMode('day');
+    setMapSelection(null);
   };
 
-  const handleHeroTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0];
-    if (t) swipeStartRef.current = { x: t.clientX, y: t.clientY };
-  };
-
-  const handleHeroTouchEnd = (e: React.TouchEvent) => {
-    const start = swipeStartRef.current;
-    swipeStartRef.current = null;
-    const t = e.changedTouches[0];
-    if (!start || !t) return;
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
-    const idx = trip.days.findIndex((d) => d.id === selectedDay.id);
-    if (idx < 0) return;
-    const nextIdx = dx < 0 ? Math.min(trip.days.length - 1, idx + 1) : Math.max(0, idx - 1);
-    if (nextIdx !== idx) onSelectDay(trip.days[nextIdx].id);
-  };
+  const totalScheduledNonFlights = useMemo(
+    () =>
+      trip.days.reduce(
+        (acc, d) => acc + d.items.filter((i) => i.kind !== 'flight').length,
+        0,
+      ),
+    [trip.days],
+  );
 
   return (
-    <div>
-      {/* 100svh PURE FORESTIS FULL-BLEED SNOW APERTURE — swipe left/right on mobile to switch days */}
-      <section
-        id="alpine-aperture"
-        aria-label="北海道当日全幅雪境画幅"
-        onTouchStart={handleHeroTouchStart}
-        onTouchEnd={handleHeroTouchEnd}
-        className="relative flex h-[calc(100svh-56px)] min-h-[600px] flex-col justify-end overflow-hidden bg-[#101418] lg:h-[100svh] lg:min-h-[680px]"
-      >
-        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <ScenePicture
-            key={selectedDay.id}
-            scene={dayScene}
-            variant="hero"
-            alt=""
-            className="alpine-aperture-enter h-full w-full object-cover"
-            objectPosition={dayScene.position || 'center 44%'}
-          />
-          {/* Whisper-clean top sky veil for crisp floating nav over overcast snow skies, unobstructed mountain center, deepened twilight snow bottom */}
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(14, 18, 22, 0.58) 0%, rgba(14, 18, 22, 0.28) 12%, rgba(14, 18, 22, 0.04) 26%, rgba(14, 18, 22, 0.14) 44%, rgba(14, 18, 22, 0.56) 68%, rgba(14, 18, 22, 0.87) 100%)',
-            }}
-          />
+    <div className="flex flex-col md:h-full md:flex-row">
+      {/* MOBILE MODE BAR (< md) */}
+      <div className="sticky top-[68px] z-30 flex items-center justify-between gap-2 border-b border-[#D8DBD4] bg-[#FFFFFF]/96 px-3.5 py-2 backdrop-blur-md md:hidden">
+        <div
+          role="tablist"
+          aria-label="视图切换"
+          className="inline-flex rounded-[8px] border border-[#D8DBD4] bg-[#F4F5F1] p-0.5 text-[12px]"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === 'list'}
+            onClick={() => setMobilePane('list')}
+            className={`inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1 font-medium transition-colors ${
+              mobilePane === 'list'
+                ? 'bg-[#171A1D] text-[#FFFFFF]'
+                : 'text-[#525A60] hover:text-[#171A1D]'
+            }`}
+          >
+            <List className="h-3.5 w-3.5" />
+            <span>行程</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePane === 'map'}
+            onClick={() => setMobilePane('map')}
+            className={`inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1 font-medium transition-colors ${
+              mobilePane === 'map'
+                ? 'bg-[#171A1D] text-[#FFFFFF]'
+                : 'text-[#525A60] hover:text-[#171A1D]'
+            }`}
+          >
+            <MapIcon className="h-3.5 w-3.5" />
+            <span>地图</span>
+          </button>
         </div>
 
-        {/* Centered Editorial Title & Gossamer 6-Day Thread Floating Over Dark Snow */}
-        <div className="relative mx-auto flex w-full max-w-[1040px] flex-col items-center px-5 pb-6 text-center sm:px-10 sm:pb-10">
-          <h1 className="font-numeral text-[66px] leading-[0.84] font-normal tracking-[0.04em] text-[#F6F7F5] drop-shadow-[0_2px_24px_rgba(10,14,18,0.5)] sm:text-[116px]">
-            {selectedDay.dateLabel.replace('/', '.')}
-          </h1>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setMapSelection(null);
+              setViewMode((v) => (v === 'day' ? 'overview' : 'day'));
+            }}
+            className="rounded-[7px] border border-[#D8DBD4] bg-[#FFFFFF] px-2.5 py-1 text-[11.5px] font-medium text-[#4C5459]"
+          >
+            {viewMode === 'day' ? '6天总览' : '单日排程'}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleOpenAddModal(selectedDay.id)}
+            className="btn-ink inline-flex items-center gap-1 rounded-[7px] px-2.5 py-1 text-[11.5px]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>添加</span>
+          </button>
+        </div>
+      </div>
 
-          <div className="mt-3.5 sm:mt-5">
-            {editingTheme ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  onUpdateDayMeta(selectedDay.id, {
-                    themeTitle: themeDraft.trim() || selectedDay.themeTitle,
-                  });
-                  setEditingTheme(false);
-                }}
-                className="flex items-center justify-center gap-3"
-              >
-                <input
-                  type="text"
-                  value={themeDraft}
-                  onChange={(e) => setThemeDraft(e.target.value)}
-                  autoFocus
-                  className="w-[260px] border-b border-[#F6F7F5]/70 bg-transparent py-1 text-center text-[18px] text-[#F6F7F5] sm:w-[380px] sm:text-[24px]"
-                />
-                <button
-                  type="submit"
-                  className="text-[12px] tracking-[0.14em] text-[#F6F7F5] underline underline-offset-4"
-                >
-                  保存
-                </button>
-              </form>
-            ) : (
+      {/* LEFT COLUMN: COMPACT ITINERARY WORKBENCH */}
+      <aside
+        className={`flex flex-col border-[#D8DBD4] bg-[#F2F3EE] md:h-full md:w-[390px] md:shrink-0 md:border-r lg:w-[450px] xl:w-[500px] ${
+          mobilePane === 'map' ? 'hidden md:flex' : 'flex'
+        }`}
+      >
+        {/* Workbench Top Controls (Desktop + Shared 6-Day Selector) */}
+        <div className="shrink-0 border-b border-[#D8DBD4] bg-[#FFFFFF]">
+          {/* Split-mode Switch + Primary Actions */}
+          <div className="hidden items-center justify-between gap-3 border-b border-[#EFEFE9] px-4 py-2.5 md:flex">
+            <div
+              role="tablist"
+              aria-label="行程浏览模式"
+              className="inline-flex rounded-[8px] border border-[#DCE0D8] bg-[#F4F5F1] p-0.5 text-[12px]"
+            >
               <button
                 type="button"
-                onClick={() => setEditingTheme(true)}
-                className="group relative inline-flex items-center justify-center text-center"
+                role="tab"
+                aria-selected={viewMode === 'day'}
+                onClick={() => {
+                  setMapSelection(null);
+                  setViewMode('day');
+                }}
+                className={`rounded-[6px] px-3 py-1 font-medium transition-colors ${
+                  viewMode === 'day'
+                    ? 'bg-[#171A1D] text-[#FFFFFF]'
+                    : 'text-[#525A60] hover:text-[#171A1D]'
+                }`}
               >
-                <span className="font-editorial pl-[0.12em] text-[20px] leading-snug font-normal tracking-[0.12em] text-[#F6F7F5]/96 drop-shadow-[0_2px_18px_rgba(10,14,18,0.55)] sm:pl-[0.16em] sm:text-[30px] sm:tracking-[0.16em]">
-                  {selectedDay.themeTitle}
-                </span>
-                <Edit3 className="pointer-events-none absolute top-1/2 -right-6 h-3.5 w-3.5 -translate-y-1/2 text-[#F6F7F5]/65 opacity-0 transition-opacity group-hover:opacity-100" />
+                单日排程
               </button>
-            )}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'overview'}
+                onClick={() => {
+                  setMapSelection(null);
+                  setViewMode('overview');
+                }}
+                className={`rounded-[6px] px-3 py-1 font-medium transition-colors ${
+                  viewMode === 'overview'
+                    ? 'bg-[#171A1D] text-[#FFFFFF]'
+                    : 'text-[#525A60] hover:text-[#171A1D]'
+                }`}
+              >
+                6天总览
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="inline-flex items-center gap-1 rounded-[7px] border border-[#D8DBD4] bg-[#FFFFFF] px-2.5 py-1.5 text-[12px] text-[#4C5459] transition-colors hover:border-[#171A1D] hover:text-[#171A1D]"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span>画册选点</span>
+              </button>
+              <button
+                id="primary-add-item"
+                type="button"
+                onClick={() => handleOpenAddModal(selectedDay.id)}
+                className="btn-ink inline-flex items-center gap-1 rounded-[7px] px-3 py-1.5 text-[12px]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>添加</span>
+              </button>
+            </div>
           </div>
 
-          <p className="mt-2.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] tracking-[0.16em] text-[#F6F7F5]/86 sm:mt-3 sm:gap-x-3 sm:text-[12px] sm:tracking-[0.2em]">
-            <span>
-              DAY 0{selectedDay.dayNumber} · {selectedDay.weekday} · {selectedDay.tag}
-            </span>
-            <span className="hidden opacity-45 sm:inline" aria-hidden="true">
-              /
-            </span>
-            <span className="inline-flex items-center gap-2.5 sm:gap-3">
-              <span className="tabular">
-                {DAY_SCOPE_LABELS[selectedDay.id] || '北海道 · 札幌'}
-              </span>
-              <span className="opacity-45" aria-hidden="true">
-                /
-              </span>
-              <span>{countdownText}</span>
-            </span>
-          </p>
-
-          {/* Gossamer Translucent 6-Day Thread — all 6 days visible on mobile (3x2) and desktop (6x1) */}
+          {/* Compact 6-Day Strip */}
           <div
             role="tablist"
             aria-label="六日行程切换"
-            className="mt-7 grid w-full grid-cols-3 gap-x-2.5 gap-y-3 sm:mt-14 sm:grid-cols-6 sm:gap-4"
+            className="grid grid-cols-6 divide-x divide-[#EFEFE9]"
           >
             {trip.days.map((day) => {
-              const active = day.id === selectedDay.id;
-              const hazardShort =
-                day.id === '2026-12-30' ? '44% 准点' : day.id === '2027-01-03' ? '55m 转机' : null;
+              const active = viewMode === 'day' && day.id === selectedDay.id;
+              const isHazard = day.id === '2026-12-30' || day.id === '2027-01-03';
+              const itemCount = day.items.length;
               return (
                 <button
                   key={day.id}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => onSelectDay(day.id)}
-                  className={`group flex flex-col items-center border-t pt-2.5 pb-1 text-center transition-colors sm:pt-4 ${
+                  onClick={() => handleSwitchToDay(day.id)}
+                  className={`relative flex flex-col items-center px-1 py-2.5 text-center transition-colors ${
                     active
-                      ? 'border-[#F6F7F5]'
-                      : 'border-[#F6F7F5]/24 hover:border-[#F6F7F5]/60'
+                      ? 'bg-[#F4F6F2] text-[#171A1D]'
+                      : 'bg-[#FFFFFF] text-[#525A60] hover:bg-[#F9FAF7] hover:text-[#171A1D]'
                   }`}
                 >
-                  <span
-                    className={`font-numeral text-[19px] leading-none tracking-[0.04em] transition-colors sm:text-[22px] ${
-                      active
-                        ? 'text-[#F6F7F5]'
-                        : 'text-[#F6F7F5]/82 group-hover:text-[#F6F7F5]'
-                    }`}
-                  >
-                    {day.dateLabel.replace('/', '.')}
-                  </span>
-                  <span
-                    className={`mt-1.5 text-[11px] leading-tight tracking-[0.08em] transition-colors sm:tracking-[0.12em] ${
-                      active
-                        ? 'text-[#F6F7F5]/95'
-                        : 'text-[#F6F7F5]/80 group-hover:text-[#F6F7F5]'
-                    }`}
-                  >
-                    {day.tag}
-                    {hazardShort && (
-                      <span className="ml-1 font-medium text-[#FFB4AC] sm:ml-1.5">
-                        · {hazardShort}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Quiet Scroll Breath Trigger */}
-          <button
-            type="button"
-            onClick={scrollToWorkspace}
-            className="mt-4 inline-flex min-h-[40px] items-center gap-2 px-3 text-[11.5px] tracking-[0.18em] text-[#F6F7F5]/86 transition-colors active:opacity-70 hover:text-[#F6F7F5] sm:mt-6"
-          >
-            <span>
-              {selectedDay.items.length > 0
-                ? `翻阅今日 ${selectedDay.items.length} 项安排`
-                : '向下翻阅今日排期'}
-            </span>
-            <ArrowDown className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </section>
-
-      {/* STICKY WHISPER-MINIMAL DAY CHAPTER BAR (distinct warm-stone surface between header and cards) */}
-      <div className="sticky top-[68px] z-30 border-b border-[#D8DBD4] bg-[#F5F6F2]/96 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[980px] items-center justify-between gap-3 px-4 py-2 sm:gap-4 sm:px-8 sm:py-3">
-          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-4 overflow-x-auto pr-5 [mask-image:linear-gradient(to_right,black_84%,transparent)] sm:gap-7 sm:pr-0 sm:[mask-image:none]">
-            {trip.days.map((day) => {
-              const active = day.id === selectedDay.id;
-              return (
-                <button
-                  key={day.id}
-                  type="button"
-                  onClick={() => handleStickySelectDay(day.id)}
-                  className={`relative inline-flex min-h-[40px] shrink-0 items-center pb-0.5 text-left transition-colors ${
-                    active ? 'text-[#171A1D]' : 'text-[#525A60] hover:text-[#171A1D]'
-                  }`}
-                >
-                  <span className="font-numeral text-[17px] tracking-[0.02em]">
-                    {day.dateLabel.replace('/', '.')}
-                  </span>
-                  <span
-                    className={`ml-1.5 hidden text-[11px] tracking-[0.06em] md:inline ${
-                      day.isSpecial ? 'text-[#B4342B]' : ''
-                    }`}
-                  >
-                    {day.tag}
-                  </span>
                   {active && (
                     <span
-                      className="absolute right-0 bottom-0 left-0 h-[1.5px] bg-[#171A1D]"
+                      className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#171A1D]"
                       aria-hidden="true"
                     />
                   )}
+                  <div className="flex items-center gap-1">
+                    <span className="font-numeral text-[15px] leading-none font-normal tracking-[0.02em]">
+                      {day.dateLabel.replace('/', '.')}
+                    </span>
+                    {isHazard && (
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-[#B4342B]"
+                        title={
+                          day.id === '2026-12-30' ? 'CX580 冬季准点率 44%' : '香港 55 分钟极速转机'
+                        }
+                      />
+                    )}
+                  </div>
+                  <span
+                    className={`mt-1 text-[10.5px] leading-none ${
+                      day.isSpecial ? 'font-medium text-[#B4342B]' : 'text-[#616A70]'
+                    }`}
+                  >
+                    {day.tag}
+                  </span>
+                  <span
+                    className={`tabular mt-1 text-[10px] leading-none ${
+                      itemCount > 0 ? 'font-medium text-[#2B5972]' : 'text-[#A0A7AC]'
+                    }`}
+                  >
+                    {itemCount > 0 ? `${itemCount}项` : '待排'}
+                  </span>
                 </button>
               );
             })}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-5 text-[12px] tracking-[0.08em]">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="link-editorial hidden sm:inline-flex"
-            >
-              从画册排入
-            </button>
-            <button
-              id="primary-add-item"
-              type="button"
-              onClick={() => {
-                setEditingItem(null);
-                setModalOpen(true);
-              }}
-              className="btn-ink inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[12px] tracking-[0.06em] sm:px-4 sm:tracking-[0.08em]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>添加行程</span>
-            </button>
           </div>
         </div>
-      </div>
 
-      {/* STRUCTURED PAPER-ON-LIMESTONE FOLIO — CRYSTAL-CLEAR BOUNDARIES */}
-      <div
-        id="day-workspace"
-        className="mx-auto max-w-[980px] scroll-mt-[124px] px-4 pt-8 sm:px-8 sm:pt-12"
-      >
-        <section key={selectedDay.id} className="folio-settle">
-          {/* Quiet Chapter Header */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="font-editorial text-[24px] leading-tight font-normal tracking-[0.04em] text-[#171A1D] sm:text-[30px]">
-                {selectedDay.fullDate} · {selectedDay.weekday}
-              </h2>
-              <p className="mt-1 text-[12.5px] tracking-[0.03em] text-[#616A70]">
-                {dayScene.poeticTag}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-3 text-[12px]">
-              {selectedDay.items.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setReordering((v) => !v)}
-                  aria-pressed={reordering}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 transition-colors ${
-                    reordering
-                      ? 'border-[#171A1D] bg-[#171A1D] text-[#FFFFFF]'
-                      : 'border-[#D4D7CE] bg-[#FFFFFF] text-[#4C5459] hover:border-[#171A1D] hover:text-[#171A1D]'
-                  }`}
-                >
-                  <ArrowUpDown className="h-3 w-3" />
-                  <span>{reordering ? '完成' : '排序'}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                className="inline-flex min-h-[34px] items-center rounded-full border border-[#D4D7CE] bg-[#FFFFFF] px-3 py-1 text-[#171A1D] sm:hidden"
-              >
-                + 画册
-              </button>
-            </div>
-          </div>
-
-          {/* Compact Bounded Day Advisory */}
-          {selectedDay.holidayTip && (
-            <div
-              className={`mt-5 flex items-start gap-2.5 rounded-[12px] border px-4 py-3 text-[13px] leading-[1.65] ${
-                isHazardDay
-                  ? 'border-[#E7CFCB] bg-[#FCF4F2] text-[#9E2B23]'
-                  : 'border-[#DCE0D8] bg-[#F7F8F5] text-[#4C5459]'
-              }`}
-            >
-              {isHazardDay && (
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B4342B]" />
-              )}
-              <span>{selectedDay.holidayTip}</span>
-            </div>
-          )}
-
-          {/* Clearly Bounded Itinerary Cards Stack or Empty State Card */}
-          {selectedDay.items.length === 0 ? (
-            <div className="mt-6 rounded-[14px] border border-[#D8DBD4] bg-[#FFFFFF] px-6 py-14 text-center shadow-[0_1px_2px_rgba(23,26,29,0.04)] sm:py-20">
-              <p className="font-editorial text-[22px] font-normal tracking-[0.06em] text-[#171A1D]">
-                {selectedDay.fullDate} · 留白待排
-              </p>
-              <p className="mx-auto mt-2.5 max-w-[40ch] text-[13px] leading-[1.75] text-[#616A70]">
-                这一天尚未排入节点。可直接在下方精选画册一键排入，或点击右上角手动添加。
-              </p>
-              <div className="mt-7 flex items-center justify-center gap-6 text-[13px] tracking-[0.06em]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingItem(null);
-                    setModalOpen(true);
-                  }}
-                  className="btn-ink inline-flex items-center gap-1.5 rounded-[8px] px-4 py-2.5 text-[12.5px] tracking-[0.08em]"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  手动添加节点
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(true)}
-                  className="link-editorial"
-                >
-                  展开候选清单
-                </button>
-              </div>
-            </div>
-          ) : (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={selectedDay.items.map((i) => i.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                <div className="mt-5">
-                  {selectedDay.items.map((item, idx) => (
-                    <SortableTimelineNode
-                      key={item.id}
-                      item={item}
-                      index={idx}
-                      total={selectedDay.items.length}
-                      reordering={reordering}
-                      trip={trip}
-                      onEdit={(target) => {
-                        setEditingItem(target);
-                        setModalOpen(true);
-                      }}
-                      onDelete={(id) => onDeleteItem(selectedDay.id, id)}
-                      onMoveStep={(id, dir) => onMoveItemStep(selectedDay.id, id, dir)}
-                      onUpdateFlightMeta={(id, patch) =>
-                        onUpdateFlightMeta(selectedDay.id, id, patch)
-                      }
-                    />
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
-          )}
-
-          {/* Dedicated Bounded Shared Day Note Card */}
-          <div className="mt-6 rounded-[14px] border border-[#D8DBD4] bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(23,26,29,0.04)] sm:p-5">
-            <div className="flex items-baseline justify-between gap-2">
-              <label
-                htmlFor={`day-note-${selectedDay.id}`}
-                className="font-editorial text-[16px] font-normal tracking-[0.05em] text-[#171A1D]"
-              >
-                {selectedDay.dateLabel} 双人备忘
-              </label>
-              <span className="text-[11.5px] tracking-[0.06em] text-[#616A70]">失焦自动同步</span>
-            </div>
-            <textarea
-              id={`day-note-${selectedDay.id}`}
-              rows={2}
-              value={noteDraft}
-              onChange={(e) => setNoteDraft(e.target.value)}
-              onBlur={() => {
-                if (noteDraft !== selectedDay.sharedNote) {
-                  onUpdateDayMeta(selectedDay.id, { sharedNote: noteDraft });
-                }
-              }}
-              placeholder="随手记下穿衣提醒、雪天备选方案、JR 末班车时间或行李寄存点..."
-              className="folio-input mt-2 w-full resize-none py-2 text-[13.5px] leading-[1.75]"
-            />
-          </div>
-        </section>
-
-        {/* BOTTOM CURATED GALLERY — CLEARLY SEPARATED SECTION WITH FRAMED SNOW-PAPER CARDS */}
-        <section
-          aria-label="为当天挑选去处"
-          className="mt-14 border-t border-[#D2D5CE] pt-10 sm:mt-16 sm:pt-12"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <div>
-              <h2 className="font-editorial text-[24px] font-normal tracking-[0.06em] text-[#171A1D] sm:text-[28px]">
-                为 {selectedDay.dateLabel} 挑选去处
-              </h2>
-              <p className="mt-1.5 text-[13px] text-[#616A70]">
-                从 {trip.wishlist.length} 处北海道实景跨年候选中点亮心动，或一键排入当天
-              </p>
-            </div>
+        {/* MOBILE COLLAPSIBLE MINI-MAP PREVIEW (in List Mode) */}
+        <div className="border-b border-[#D8DBD4] bg-[#FFFFFF] md:hidden">
+          <div className="flex items-center justify-between px-3.5 py-2 text-[12px]">
             <button
               type="button"
-              onClick={onJumpToWishlist}
-              className="link-editorial inline-flex items-center gap-1.5 text-[12.5px] tracking-[0.08em]"
+              onClick={() => setMobileMiniMapOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 font-medium text-[#2B5972]"
             >
-              <span>浏览全部 {trip.wishlist.length} 处画册</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <MapIcon className="h-3.5 w-3.5" />
+              <span>
+                {mobileMiniMapOpen ? '收起北海道地图' : '展开北海道地图'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobilePane('map')}
+              className="inline-flex items-center gap-0.5 text-[#4C5459] hover:text-[#171A1D]"
+            >
+              <span>全屏选点</span>
+              <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
+          {!isSplitLayout && mobilePane === 'list' && mobileMiniMapOpen && (
+            <div className="h-[220px] w-full border-t border-[#ECEEE9]">
+              <TripMapPane
+                trip={trip}
+                activeTraveler={activeTraveler}
+                viewMode={viewMode}
+                selectedDay={selectedDay}
+                selection={mapSelection}
+                onSelect={setMapSelection}
+                onSelectDay={handleSwitchToDay}
+                onPromoteWishlistToDay={onPromoteWishlistToDay}
+                onToggleWishlistVote={onToggleWishlistVote}
+                onEditTimelineItem={handleOpenEditModal}
+                onDeleteTimelineItem={onDeleteItem}
+                focusRequest={focusRequest}
+                regionRequest={regionRequest}
+                compactControls
+              />
+            </div>
+          )}
+        </div>
 
-          {/* Pure-text Filter Bar — single-line swipeable on mobile */}
-          <div className="no-scrollbar mt-7 flex flex-nowrap items-center gap-x-5 overflow-x-auto pr-5 pb-1 text-[12.5px] tracking-[0.08em] [mask-image:linear-gradient(to_right,black_88%,transparent)] sm:flex-wrap sm:gap-x-6 sm:gap-y-2 sm:overflow-visible sm:pr-0 sm:[mask-image:none]">
-            {(['全部', '双方心动', '札幌', '小樽', '定山溪', '登别', '新千岁', '近郊'] as const).map((tag) => {
-              const active = quickArea === tag;
-              return (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => setQuickArea(tag)}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center pb-1 transition-colors ${
-                    active
-                      ? 'border-b border-[#171A1D] font-medium text-[#171A1D]'
-                      : 'text-[#525A60] hover:text-[#171A1D]'
-                  }`}
-                >
-                  {tag}
-                </button>
-              );
-            })}
-          </div>
+        {/* SCROLLABLE ITINERARY BODY */}
+        <div
+          ref={listScrollRef}
+          className="alpine-scroll flex-1 overflow-y-auto px-3.5 py-4 sm:px-4"
+        >
+          {viewMode === 'overview' ? (
+            /* ================= 6-DAY OVERVIEW DIGEST ================= */
+            <div className="space-y-3 pb-4">
+              <div className="flex items-center justify-between px-0.5">
+                <div>
+                  <h2 className="font-editorial text-[19px] font-normal text-[#171A1D]">
+                    六日全览 · 2026.12.30 – 01.04
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-[#616A70]">
+                    已排 {totalScheduledNonFlights} 个游玩节点 · 点击任意日期进入编辑，或点地点定位地图
+                  </p>
+                </div>
+              </div>
 
-          {/* Wide 3-Column Frameless Photography Plates */}
-          {quickCandidates.length === 0 ? (
-            <p className="py-12 text-[13.5px] text-[#616A70]">
-              当前筛选下暂无候选地，可切回「全部」或前往愿望画册新增。
-            </p>
-          ) : (
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-              {quickCandidates.slice(0, 9).map((wish) => {
-                const scene = getWishlistScene(wish.id, wish.area, wish.category);
-                const myVoted = wish.votes.includes(activeTraveler);
-                const bothVoted = wish.votes.length === 2;
-                const scheduled = Boolean(wish.scheduledDayId);
-
+              {trip.days.map((day) => {
+                const dayColor = DAY_ROUTE_COLORS[day.id] || '#2B5972';
+                const isHazard = day.id === '2026-12-30' || day.id === '2027-01-03';
                 return (
-                  <article
-                    key={wish.id}
-                    className="group flex flex-col overflow-hidden rounded-[12px] border border-[#D8DBD4] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(23,26,29,0.04)]"
+                  <section
+                    key={day.id}
+                    className="overflow-hidden rounded-[12px] border border-[#D8DBD4] bg-[#FFFFFF]"
                   >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E8EAE4]">
-                      <ScenePicture
-                        scene={scene}
-                        variant="card"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                      />
-                      <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#101418]/60 px-2.5 py-0.5 text-[11px] tracking-[0.04em] text-[#F6F7F5] backdrop-blur-xs">
-                        {wish.area} · {wish.category}
-                      </span>
+                    <div className="flex items-center justify-between gap-2 border-b border-[#EFEFE9] bg-[#F8F9F6] px-3.5 py-2.5">
                       <button
                         type="button"
-                        onClick={() => onToggleWishlistVote(wish.id)}
-                        aria-label={myVoted ? '取消心动' : '点亮心动'}
-                        className={`absolute top-2.5 right-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-xs transition-all active:scale-90 ${
-                          myVoted
-                            ? 'bg-[#B4342B] text-[#FAFBF9]'
-                            : 'bg-[#101418]/45 text-[#F6F7F5] hover:bg-[#101418]/75'
-                        }`}
+                        onClick={() => handleSwitchToDay(day.id)}
+                        className="flex min-w-0 items-center gap-2 text-left"
                       >
-                        <Heart className={`h-4 w-4 ${myVoted ? 'fill-current' : ''}`} />
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: dayColor }}
+                        />
+                        <span className="font-numeral text-[17px] leading-none text-[#171A1D]">
+                          {day.dateLabel.replace('/', '.')}
+                        </span>
+                        <span className="text-[12px] text-[#525A60]">{day.weekday}</span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10.5px] ${
+                            day.isSpecial || isHazard
+                              ? 'bg-[#FCF4F2] font-medium text-[#B4342B]'
+                              : 'bg-[#ECEEE8] text-[#4C5459]'
+                          }`}
+                        >
+                          {day.tag}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchToDay(day.id)}
+                        className="inline-flex shrink-0 items-center gap-0.5 text-[11.5px] font-medium text-[#2B5972] hover:underline"
+                      >
+                        <span>排程</span>
+                        <ChevronRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
 
-                    <div className="flex flex-1 flex-col p-4">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="font-editorial text-[17px] leading-snug font-normal tracking-[0.02em] text-[#171A1D]">
-                          {wish.title}
-                        </h3>
-                        {bothVoted && (
-                          <span className="shrink-0 text-[11px] font-medium text-[#B4342B]">
-                            双方心动
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1.5 line-clamp-2 flex-1 text-[12.5px] leading-[1.65] text-[#616A70]">
-                        {wish.holidayNote || wish.notes}
-                      </p>
-                    </div>
+                    <div className="px-3.5 py-2.5">
+                      <p className="text-[12px] font-medium text-[#4C5459]">{day.themeTitle}</p>
 
-                    <div className="flex items-center justify-between border-t border-[#ECEEE9] bg-[#FAFBF8] px-4 py-2 text-[12px]">
-                      {scheduled ? (
+                      {day.items.length === 0 ? (
                         <button
                           type="button"
-                          onClick={() => onPromoteWishlistToDay(wish, selectedDay.id)}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 font-medium text-[#2B5C4D] hover:underline"
+                          onClick={() => handleSwitchToDay(day.id)}
+                          className="mt-2 flex w-full items-center justify-between rounded-[8px] border border-dashed border-[#D4D7CE] bg-[#FAFBF8] px-3 py-2 text-[12px] text-[#616A70] transition-colors hover:border-[#2B5972] hover:text-[#171A1D]"
                         >
-                          <Check className="h-3.5 w-3.5" />
-                          已排 {dayDateLookup[wish.scheduledDayId!] || ''}
+                          <span>这一天留白待排</span>
+                          <span className="text-[#2B5972]">去地图选点 →</span>
                         </button>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => onPromoteWishlistToDay(wish, selectedDay.id)}
-                          className="inline-flex min-h-[36px] items-center font-medium text-[#171A1D] hover:text-[#2B5972]"
-                        >
-                          + 排入 {selectedDay.dateLabel}
-                        </button>
-                      )}
-                      {wish.mapUrl && (
-                        <a
-                          href={wish.mapUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-[36px] items-center gap-1 text-[#525A60] hover:text-[#171A1D]"
-                        >
-                          <span>地图</span>
-                          <ExternalLink className="h-3 w-3 opacity-75" />
-                        </a>
+                        <ul className="mt-2 divide-y divide-[#F2F3EE]">
+                          {day.items.map((item) => {
+                            const coords = resolveTimelineItemCoords(item, trip.wishlist);
+                            const isSelected =
+                              mapSelection?.type === 'timeline' &&
+                              mapSelection.dayId === day.id &&
+                              mapSelection.itemId === item.id;
+                            return (
+                              <li key={item.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (coords) {
+                                      setMapSelection({
+                                        type: 'timeline',
+                                        dayId: day.id,
+                                        itemId: item.id,
+                                      });
+                                      focusPlaceOnMap(coords.lat, coords.lng, 14);
+                                    } else {
+                                      handleSwitchToDay(day.id);
+                                    }
+                                  }}
+                                  className={`flex w-full items-center justify-between gap-2 rounded-[6px] px-1.5 py-1.5 text-left transition-colors ${
+                                    isSelected ? 'bg-[#EEF4F7]' : 'hover:bg-[#F7F8F5]'
+                                  }`}
+                                >
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    <span className="font-numeral w-[42px] shrink-0 text-[13.5px] text-[#525A60]">
+                                      {item.time}
+                                    </span>
+                                    <span className="truncate text-[13px] font-medium text-[#171A1D]">
+                                      {item.title}
+                                    </span>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-[#616A70]">
+                                    {item.area && item.area !== '其他' && (
+                                      <span>{item.area}</span>
+                                    )}
+                                    {coords && <MapPin className="h-3 w-3 text-[#2B5972]" />}
+                                  </div>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
                       )}
                     </div>
-                  </article>
+                  </section>
                 );
               })}
             </div>
-          )}
+          ) : (
+            /* ================= SINGLE-DAY PLANNING MODE ================= */
+            <div key={selectedDay.id} className="folio-settle space-y-3.5 pb-4">
+              {/* Compact Day Title & Theme Editor */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <h2 className="font-editorial text-[21px] leading-tight font-normal text-[#171A1D]">
+                      {selectedDay.fullDate} · {selectedDay.weekday}
+                    </h2>
+                    <span
+                      className={`text-[11.5px] font-medium ${
+                        selectedDay.isSpecial || isHazardDay
+                          ? 'text-[#B4342B]'
+                          : 'text-[#2B5972]'
+                      }`}
+                    >
+                      DAY 0{selectedDay.dayNumber} · {selectedDay.tag}
+                    </span>
+                  </div>
 
-          {quickCandidates.length > 9 && (
-            <div className="mt-12 text-center">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                className="link-editorial text-[13px] tracking-[0.1em]"
-              >
-                在抽屉中展开全部 {quickCandidates.length} 处候选
-              </button>
+                  {editingTheme ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        onUpdateDayMeta(selectedDay.id, {
+                          themeTitle: themeDraft.trim() || selectedDay.themeTitle,
+                        });
+                        setEditingTheme(false);
+                      }}
+                      className="mt-1.5 flex items-center gap-2"
+                    >
+                      <input
+                        type="text"
+                        value={themeDraft}
+                        onChange={(e) => setThemeDraft(e.target.value)}
+                        autoFocus
+                        className="folio-input min-w-0 flex-1 py-0.5 text-[13px]"
+                      />
+                      <button
+                        type="submit"
+                        className="shrink-0 text-[12px] font-medium text-[#2B5972] hover:underline"
+                      >
+                        保存
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setThemeDraft(selectedDay.themeTitle);
+                          setEditingTheme(false);
+                        }}
+                        className="shrink-0 text-[12px] text-[#616A70]"
+                      >
+                        取消
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setEditingTheme(true)}
+                      className="group mt-1 inline-flex items-center gap-1.5 text-left text-[13px] text-[#4C5459] hover:text-[#171A1D]"
+                    >
+                      <span>{selectedDay.themeTitle}</span>
+                      <Edit3 className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-70" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Reorder + Drawer trigger */}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {selectedDay.items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setReordering((v) => !v)}
+                      aria-pressed={reordering}
+                      className={`inline-flex h-8 items-center gap-1 rounded-[7px] border px-2.5 text-[11.5px] transition-colors ${
+                        reordering
+                          ? 'border-[#171A1D] bg-[#171A1D] text-[#FFFFFF]'
+                          : 'border-[#D8DBD4] bg-[#FFFFFF] text-[#4C5459] hover:border-[#171A1D]'
+                      }`}
+                    >
+                      <ArrowUpDown className="h-3 w-3" />
+                      <span>{reordering ? '完成' : '排序'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(true)}
+                    className="inline-flex h-8 items-center rounded-[7px] border border-[#D8DBD4] bg-[#FFFFFF] px-2.5 text-[11.5px] text-[#171A1D] md:hidden"
+                  >
+                    画册
+                  </button>
+                </div>
+              </div>
+
+              {/* Route Summary Pill when >=2 stops have coordinates */}
+              {dayGeoMeta.totalStops >= 2 && (
+                <div className="flex items-center justify-between rounded-[10px] border border-[#DCE4E8] bg-[#F2F6F8] px-3 py-2 text-[12px] text-[#2B5972]">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <Route className="h-3.5 w-3.5 shrink-0" />
+                    当日动线：{dayGeoMeta.totalStops} 个定位点 · 累计跨度约{' '}
+                    {dayGeoMeta.totalKm < 1
+                      ? `${Math.round(dayGeoMeta.totalKm * 1000)} m`
+                      : `${dayGeoMeta.totalKm.toFixed(1)} km`}
+                  </span>
+                  <span className="text-[11px] text-[#4C5459]">点击节点定位</span>
+                </div>
+              )}
+
+              {/* Holiday / Flight Risk Banner */}
+              {selectedDay.holidayTip && (
+                <div
+                  className={`flex items-start gap-2 rounded-[10px] border px-3 py-2.5 text-[12px] leading-[1.6] ${
+                    isHazardDay
+                      ? 'border-[#E7CFCB] bg-[#FCF4F2] text-[#9E2B23]'
+                      : 'border-[#DCE0D8] bg-[#FFFFFF] text-[#4C5459]'
+                  }`}
+                >
+                  {isHazardDay && (
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B4342B]" />
+                  )}
+                  <span>{selectedDay.holidayTip}</span>
+                </div>
+              )}
+
+              {/* Itinerary Items or Smart Geographic Empty State */}
+              {selectedDay.items.length === 0 ? (
+                <div className="space-y-3.5">
+                  {/* Guided Region Jump Card */}
+                  <div className="rounded-[12px] border border-[#D8DBD4] bg-[#FFFFFF] p-4">
+                    <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#171A1D]">
+                      <Compass className="h-4 w-4 text-[#2B5972]" />
+                      <span>先选一个片区，在地图上摸清位置</span>
+                    </div>
+                    <p className="mt-1 text-[12px] leading-[1.6] text-[#616A70]">
+                      点下方片区让地图飞过去，直接点地图里的彩色圆点就能看介绍、算距离并一键排入{' '}
+                      {selectedDay.dateLabel}。
+                    </p>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {QUICK_REGION_CARDS.map((card) => (
+                        <button
+                          key={card.regionId}
+                          type="button"
+                          onClick={() => triggerRegionJump(card.regionId)}
+                          className="flex flex-col items-start rounded-[10px] border border-[#E2E4DF] bg-[#F8F9F6] px-3 py-2.5 text-left transition-colors hover:border-[#2B5972] hover:bg-[#F2F6F8]"
+                        >
+                          <div className="flex w-full items-center justify-between gap-1">
+                            <span className="text-[13px] font-medium text-[#171A1D]">
+                              {card.title}
+                            </span>
+                            <span className="tabular text-[10.5px] text-[#2B5972]">
+                              {areaCounts[card.area] || 0} 点
+                            </span>
+                          </div>
+                          <span className="mt-0.5 text-[11px] text-[#616A70]">{card.hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Quick Starter Suggestions matching the day */}
+                  <div className="rounded-[12px] border border-[#D8DBD4] bg-[#FFFFFF] p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#171A1D]">
+                        <Sparkles className="h-3.5 w-3.5 text-[#2B5972]" />
+                        <span>适合 {selectedDay.dateLabel} 的顺路候选</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDrawerOpen(true)}
+                        className="text-[11.5px] text-[#2B5972] hover:underline"
+                      >
+                        搜索全部 {trip.wishlist.length} 个 →
+                      </button>
+                    </div>
+
+                    <ul className="mt-2.5 divide-y divide-[#F0F2ED]">
+                      {starterSuggestions.map((wish) => {
+                        const coords = resolveWishlistCoords(wish);
+                        return (
+                          <li
+                            key={wish.id}
+                            className="flex items-center justify-between gap-2.5 py-2.5 first:pt-1 last:pb-0"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMapSelection({ type: 'wishlist', wishId: wish.id });
+                                focusPlaceOnMap(coords.lat, coords.lng, 15);
+                              }}
+                              className="min-w-0 flex-1 text-left"
+                            >
+                              <p className="truncate text-[13px] font-medium text-[#171A1D] hover:text-[#2B5972]">
+                                {wish.title}
+                              </p>
+                              <p className="mt-0.5 truncate text-[11px] text-[#616A70]">
+                                {wish.area} · {coords.stationHint}
+                                {wish.votes.length === 2 ? ' · 双方心动' : ''}
+                              </p>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onPromoteWishlistToDay(wish, selectedDay.id)}
+                              className="shrink-0 rounded-[7px] border border-[#D8DBD4] bg-[#F8F9F6] px-2.5 py-1 text-[11.5px] font-medium text-[#171A1D] transition-colors hover:border-[#171A1D] hover:bg-[#171A1D] hover:text-[#FFFFFF]"
+                            >
+                              + 排入
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </div>
+              ) : (
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleDragEnd}
+                >
+                  <SortableContext
+                    items={selectedDay.items.map((i) => i.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div>
+                      {selectedDay.items.map((item, idx) => {
+                        const geo = dayGeoMeta.itemMap[item.id];
+                        const isSelected =
+                          mapSelection?.type === 'timeline' &&
+                          mapSelection.dayId === selectedDay.id &&
+                          mapSelection.itemId === item.id;
+                        const prevItem = idx > 0 ? selectedDay.items[idx - 1] : null;
+                        const isTransferLinked =
+                          prevItem?.kind === 'flight' && Boolean(prevItem.flight?.transferAfter);
+
+                        return (
+                          <React.Fragment key={item.id}>
+                            {/* Distance / Winter Transit Connector between geocoded stops */}
+                            {idx > 0 && !isTransferLinked && (
+                              <div className="flex items-center gap-2 py-1.5 pl-4">
+                                <span
+                                  className="h-4 w-px border-l border-dashed border-[#B7BDB5]"
+                                  aria-hidden="true"
+                                />
+                                {geo?.fromPrev ? (
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] ${
+                                      geo.fromPrev.isLongHop
+                                        ? 'bg-[#FCF4F2] font-medium text-[#9E2B23]'
+                                        : 'bg-[#E9ECE7] text-[#4C5459]'
+                                    }`}
+                                  >
+                                    <span>{geo.fromPrev.distanceText}</span>
+                                    <span className="opacity-50">·</span>
+                                    <span>{geo.fromPrev.modeText}</span>
+                                  </span>
+                                ) : (
+                                  <span className="text-[10.5px] text-[#8B9398]">下一节点</span>
+                                )}
+                              </div>
+                            )}
+
+                            <SortableTimelineNode
+                              item={item}
+                              index={idx}
+                              total={selectedDay.items.length}
+                              mapSeq={geo?.seq}
+                              stationHint={geo?.stationHint}
+                              isSelectedOnMap={isSelected}
+                              reordering={reordering}
+                              trip={trip}
+                              onFocusOnMap={() => {
+                                if (!geo) return;
+                                setMapSelection({
+                                  type: 'timeline',
+                                  dayId: selectedDay.id,
+                                  itemId: item.id,
+                                });
+                                focusPlaceOnMap(geo.lat, geo.lng, 15);
+                              }}
+                              onEdit={(target) => handleOpenEditModal(selectedDay.id, target)}
+                              onDelete={(id) => onDeleteItem(selectedDay.id, id)}
+                              onMoveStep={(id, dir) => onMoveItemStep(selectedDay.id, id, dir)}
+                              onUpdateFlightMeta={(id, patch) =>
+                                onUpdateFlightMeta(selectedDay.id, id, patch)
+                              }
+                            />
+                          </React.Fragment>
+                        );
+                      })}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+              )}
+
+              {/* Compact Shared Day Memo */}
+              <div className="rounded-[12px] border border-[#D8DBD4] bg-[#FFFFFF] px-3.5 py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="day-shared-note"
+                    className="text-[12px] font-medium text-[#4C5459]"
+                  >
+                    当日共同备忘
+                  </label>
+                  {noteDraft !== selectedDay.sharedNote && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateDayMeta(selectedDay.id, { sharedNote: noteDraft })}
+                      className="text-[11.5px] font-medium text-[#2B5972] hover:underline"
+                    >
+                      保存备忘
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  id="day-shared-note"
+                  rows={2}
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  onBlur={() => {
+                    if (noteDraft !== selectedDay.sharedNote) {
+                      onUpdateDayMeta(selectedDay.id, { sharedNote: noteDraft });
+                    }
+                  }}
+                  placeholder={`记下 ${selectedDay.fullDate} 的餐厅预约、末班车或穿衣提醒…`}
+                  className="mt-1.5 w-full resize-none bg-transparent text-[12.5px] leading-[1.65] text-[#171A1D] placeholder:text-[#8A9297] focus:outline-none"
+                />
+              </div>
             </div>
           )}
-        </section>
-      </div>
+        </div>
+      </aside>
 
-      {/* ON-DEMAND SERENE SLIDE-OVER CANDIDATE DRAWER */}
+      {/* RIGHT COLUMN: PERMANENT INTERACTIVE HOKKAIDO MAP (Split >= md) / FULL-SCREEN MAP (Mobile 'map' tab) */}
+      {(isSplitLayout || mobilePane === 'map') && (
+        <section
+          aria-label="北海道互动路线地图"
+          className={`relative min-w-0 flex-1 ${
+            !isSplitLayout
+              ? 'h-[calc(100vh-180px)] min-h-[460px] w-full'
+              : 'h-full min-h-[480px]'
+          }`}
+        >
+          <TripMapPane
+            trip={trip}
+            activeTraveler={activeTraveler}
+            viewMode={viewMode}
+            selectedDay={selectedDay}
+            selection={mapSelection}
+            onSelect={setMapSelection}
+            onSelectDay={handleSwitchToDay}
+            onPromoteWishlistToDay={onPromoteWishlistToDay}
+            onToggleWishlistVote={onToggleWishlistVote}
+            onEditTimelineItem={handleOpenEditModal}
+            onDeleteTimelineItem={onDeleteItem}
+            focusRequest={focusRequest}
+            regionRequest={regionRequest}
+          />
+        </section>
+      )}
+
+      {/* SLIDE-OVER CANDIDATE DRAWER (Search & Locate all 72 places) */}
       {drawerOpen && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="候选地快速排入抽屉"
-          className="fixed inset-0 z-50 flex justify-end bg-[#101418]/45 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex justify-end bg-[#101418]/40 backdrop-blur-[2px]"
           onClick={() => setDrawerOpen(false)}
         >
-          <div
-            className="alpine-scroll flex h-full w-full max-w-[440px] flex-col bg-[#FCFCFA] pb-[env(safe-area-inset-bottom)]"
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="从精选画册排入当日"
             onClick={(e) => e.stopPropagation()}
+            className="flex h-full w-full max-w-[440px] flex-col bg-[#FFFFFF] shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#E2E4DF] px-6 py-5 sm:px-7 sm:py-6">
+            <div className="flex items-center justify-between border-b border-[#E2E4DF] px-5 py-4">
               <div>
-                <h2 className="font-editorial text-[22px] font-normal tracking-[0.04em] text-[#171A1D]">
-                  快速排入 {selectedDay.dateLabel}
-                </h2>
-                <p className="mt-1 text-[12px] text-[#616A70]">
-                  共 {drawerCandidates.length} 处可选 · 点一下即落位至当天
+                <h3 className="font-editorial text-[20px] font-normal text-[#171A1D]">
+                  选点排入 {selectedDay.dateLabel}
+                </h3>
+                <p className="mt-0.5 text-[11.5px] text-[#616A70]">
+                  点击「定位」会在地图高亮该点，点击「+ 排入」直接加入当天
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                aria-label="关闭抽屉"
-                className="inline-flex h-10 w-10 items-center justify-center text-[#525A60] active:scale-90 hover:text-[#171A1D]"
+                aria-label="关闭候选面板"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-[#525A60] hover:bg-[#ECEEE8] hover:text-[#171A1D]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="space-y-2.5 border-b border-[#E9EBE6] px-6 py-3.5 text-[12px] sm:px-7">
+            <div className="border-b border-[#E2E4DF] px-5 py-3">
               <input
                 type="search"
                 value={drawerQuery}
                 onChange={(e) => setDrawerQuery(e.target.value)}
-                placeholder="检索景点、拉面、温泉或关键词..."
-                aria-label="在抽屉中检索候选地"
-                className="folio-input w-full py-2 text-[13px]"
+                placeholder="搜索地名、日文名、温泉、拉面、小樽…"
+                className="folio-input w-full py-1.5 text-[13px] focus:outline-none"
               />
-              <div className="no-scrollbar flex flex-nowrap gap-x-4 overflow-x-auto pr-5 pb-0.5 [mask-image:linear-gradient(to_right,black_88%,transparent)] sm:flex-wrap sm:gap-y-1.5 sm:overflow-visible sm:pr-0 sm:[mask-image:none]">
-                {(['全部', '双方心动', '札幌', '小樽', '定山溪', '登别', '新千岁', '近郊'] as const).map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => setQuickArea(tag)}
-                    className={`inline-flex min-h-[34px] shrink-0 items-center pb-0.5 transition-colors ${
-                      quickArea === tag
-                        ? 'border-b border-[#171A1D] font-medium text-[#171A1D]'
-                        : 'text-[#525A60] hover:text-[#171A1D]'
-                    }`}
-                  >
-                    {tag}
-                  </button>
-                ))}
+              <div className="no-scrollbar mt-2.5 flex items-center gap-3 overflow-x-auto text-[12px]">
+                {(['全部', '双方心动', '札幌', '小樽', '定山溪', '登别', '新千岁', '近郊'] as const).map(
+                  (area) => {
+                    const active = quickArea === area;
+                    return (
+                      <button
+                        key={area}
+                        type="button"
+                        onClick={() => setQuickArea(area)}
+                        className={`shrink-0 pb-1 transition-colors ${
+                          active
+                            ? 'border-b border-[#171A1D] font-medium text-[#171A1D]'
+                            : 'text-[#616A70] hover:text-[#171A1D]'
+                        }`}
+                      >
+                        {area}
+                      </button>
+                    );
+                  },
+                )}
               </div>
             </div>
 
-            <div className="alpine-scroll flex-1 divide-y divide-[#E9EBE6] overflow-y-auto px-6 sm:px-7">
-              {drawerCandidates.map((wish) => {
-                const scene = getWishlistScene(wish.id, wish.area, wish.category);
-                const myVoted = wish.votes.includes(activeTraveler);
-                const scheduled = Boolean(wish.scheduledDayId);
-                return (
-                  <div key={wish.id} className="flex gap-4 py-4">
-                    <div className="h-[64px] w-[88px] shrink-0 overflow-hidden bg-[#E8EAE4]">
-                      <ScenePicture
-                        scene={scene}
-                        variant="thumb"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="truncate font-editorial text-[16px] text-[#171A1D]">
-                          {wish.title}
+            <div className="alpine-scroll flex-1 overflow-y-auto px-5 py-2">
+              {drawerCandidates.length === 0 ? (
+                <p className="py-12 text-center text-[13px] text-[#616A70]">
+                  未找到匹配的候选地点
+                </p>
+              ) : (
+                <div className="divide-y divide-[#EFEFE9]">
+                  {drawerCandidates.map((wish) => {
+                    const voted = wish.votes.includes(activeTraveler);
+                    const scheduledLabel = wish.scheduledDayId
+                      ? dayDateLookup[wish.scheduledDayId]
+                      : null;
+                    const scene = getWishlistScene(wish.id, wish.area, wish.category);
+                    const coords = resolveWishlistCoords(wish);
+                    return (
+                      <div key={wish.id} className="flex items-start gap-3 py-3">
+                        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-[8px] bg-[#ECEEE8]">
+                          <ScenePicture
+                            scene={scene}
+                            variant="card"
+                            alt={wish.title}
+                            className="h-full w-full object-cover"
+                          />
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => onToggleWishlistVote(wish.id)}
-                          aria-label={myVoted ? '取消心动' : '点亮心动'}
-                          className={`-mt-1.5 -mr-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center active:scale-90 ${
-                            myVoted ? 'text-[#B4342B]' : 'text-[#525A60] hover:text-[#B4342B]'
-                          }`}
-                        >
-                          <Heart className={`h-4 w-4 ${myVoted ? 'fill-current' : ''}`} />
-                        </button>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13.5px] font-medium text-[#171A1D]">
+                            {wish.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] text-[#616A70]">
+                            {wish.area} · {wish.category} · {coords.stationHint}
+                          </p>
+                          {wish.holidayNote && (
+                            <p className="mt-1 line-clamp-1 text-[11px] text-[#B4342B]">
+                              {wish.holidayNote}
+                            </p>
+                          )}
+                          <div className="mt-2 flex items-center gap-3 text-[11.5px]">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMapSelection({ type: 'wishlist', wishId: wish.id });
+                                focusPlaceOnMap(coords.lat, coords.lng, 15);
+                                setDrawerOpen(false);
+                                setMobilePane('map');
+                              }}
+                              className="inline-flex items-center gap-1 text-[#2B5972] hover:underline"
+                            >
+                              <MapPin className="h-3 w-3" />
+                              <span>地图定位</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => onToggleWishlistVote(wish.id)}
+                              className={`inline-flex items-center gap-1 ${
+                                voted ? 'text-[#B4342B]' : 'text-[#616A70] hover:text-[#171A1D]'
+                              }`}
+                            >
+                              <Heart className={`h-3 w-3 ${voted ? 'fill-current' : ''}`} />
+                              <span>{wish.votes.length === 2 ? '双方心动' : '心动'}</span>
+                            </button>
+
+                            {scheduledLabel ? (
+                              <span className="ml-auto inline-flex items-center gap-1 text-[#2B5C4D]">
+                                <Check className="h-3 w-3" />
+                                已排 {scheduledLabel}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => onPromoteWishlistToDay(wish, selectedDay.id)}
+                                className="btn-ink ml-auto rounded-[6px] px-2.5 py-1 text-[11px]"
+                              >
+                                + 排入
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <p className="mt-0.5 line-clamp-2 text-[12px] leading-relaxed text-[#616A70]">
-                        {wish.holidayNote || wish.notes}
-                      </p>
-                      <div className="mt-2 flex items-center justify-between text-[12px]">
-                        <span className="text-[11px] text-[#616A70]">
-                          {wish.area} · {wish.category}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onPromoteWishlistToDay(wish, selectedDay.id)}
-                          className={`inline-flex min-h-[36px] items-center px-1 ${
-                            scheduled
-                              ? 'text-[#2B5C4D] hover:underline'
-                              : 'link-editorial tracking-[0.04em]'
-                          }`}
-                        >
-                          {scheduled
-                            ? `已排 ${dayDateLookup[wish.scheduledDayId!] || ''}`
-                            : `+ 排入 ${selectedDay.dateLabel}`}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          </div>
+
+            <div className="flex items-center justify-between border-t border-[#E2E4DF] bg-[#F8F9F6] px-5 py-3 text-[12px]">
+              <span className="text-[#616A70]">共 {drawerCandidates.length} 个地点</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  onJumpToWishlist();
+                }}
+                className="font-medium text-[#2B5972] hover:underline"
+              >
+                去完整画册页 →
+              </button>
+            </div>
+          </aside>
         </div>
       )}
 
+      {/* ADD / EDIT TIMELINE ITEM MODAL */}
       <TimelineItemModal
         open={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingItem(null);
-        }}
+        onClose={() => setModalOpen(false)}
         days={trip.days}
-        currentDayId={selectedDay.id}
+        currentDayId={modalTargetDayId}
         initialItem={editingItem}
         onSave={onSaveItem}
       />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { arrayMove } from '@dnd-kit/sortable';
 import { INITIAL_TRIP_STATE, mergeCuratedWishlist } from './data/initialTrip';
+import { resolveWishlistCoords } from './data/placeCoords';
 import {
   absorbInviteHash,
   loadLocalCache,
@@ -298,12 +299,7 @@ export function App() {
   const jumpToDayWorkspace = useCallback((dayId: string) => {
     setSelectedDayId(dayId);
     setActiveTab('timeline');
-    window.setTimeout(() => {
-      const aperture = document.getElementById('alpine-aperture');
-      if (aperture) {
-        window.scrollTo({ top: Math.max(0, aperture.offsetHeight - 64), behavior: 'smooth' });
-      }
-    }, 80);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleDeleteTimelineItem = (dayId: string, itemId: string) => {
@@ -391,6 +387,7 @@ export function App() {
     const targetDay = trip.days.find((d) => d.id === dayId);
     if (!targetDay) return;
     const suggestedTime = suggestNextTime(targetDay);
+    const coords = resolveWishlistCoords(wish);
     commitTrip((prev) => {
       const newItem: TimelineItem = {
         id: createId('item'),
@@ -402,6 +399,8 @@ export function App() {
         location: wish.jpName || wish.title,
         notes: [wish.holidayNote, wish.notes].filter(Boolean).join(' · '),
         mapUrl: wish.mapUrl,
+        lat: coords.lat,
+        lng: coords.lng,
         addedBy: activeTraveler,
         wishlistOriginId: wish.id,
       };

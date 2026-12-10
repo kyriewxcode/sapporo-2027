@@ -69,7 +69,11 @@ export const FlightTicketCard: React.FC<FlightTicketCardProps> = ({
       {/* Crisp Snow-White Boarding Pass Card on Limestone Canvas */}
       <article className="overflow-hidden rounded-[14px] border border-[#D8DBD4] bg-[#FFFFFF] shadow-[0_1px_2px_rgba(23,26,29,0.04)]">
         {/* Layer 1: Clean Compact Header Strip */}
-        <div className="flex items-center justify-between gap-2 border-b border-[#ECEEE9] bg-[#F7F8F5] px-4 py-2.5 sm:px-6">
+        <div
+          className={`flex items-center justify-between gap-2 border-b border-[#ECEEE9] bg-[#F7F8F5] ${
+            compact ? 'px-3.5 py-2' : 'px-4 py-2.5 sm:px-6'
+          }`}
+        >
           <div className="flex min-w-0 items-baseline gap-2.5">
             {legLabel && (
               <span className="font-numeral text-[15px] leading-none text-[#525A60]">
@@ -100,19 +104,27 @@ export const FlightTicketCard: React.FC<FlightTicketCardProps> = ({
         </div>
 
         {/* Layer 2: Uncluttered Route Stage */}
-        <div className="px-4 py-4 sm:px-6 sm:py-5">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
+        <div className={compact ? 'px-3.5 py-3.5' : 'px-4 py-4 sm:px-6 sm:py-5'}>
+          <div
+            className={`grid grid-cols-[1fr_auto_1fr] items-center ${
+              compact ? 'gap-2.5' : 'gap-3 sm:gap-6'
+            }`}
+          >
             {/* Departure */}
             <div className="min-w-0">
-              <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
-                <span className="font-numeral text-[34px] leading-none font-normal tracking-[-0.03em] text-[#171A1D] sm:text-[48px]">
+              <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
+                <span
+                  className={`font-numeral leading-none font-normal tracking-[-0.03em] text-[#171A1D] ${
+                    compact ? 'text-[30px]' : 'text-[34px] sm:text-[48px]'
+                  }`}
+                >
                   {flight.depTime}
                 </span>
-                <span className="tabular mt-1 text-[11.5px] font-medium tracking-[0.14em] text-[#2B5972] sm:mt-0 sm:text-[12.5px]">
+                <span className="tabular mt-1 text-[11.5px] font-medium tracking-[0.14em] text-[#2B5972] sm:mt-0 sm:text-[12px]">
                   {flight.depCode}
                 </span>
               </div>
-              <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1 text-[12.5px] leading-snug text-[#4C5459] sm:text-[13px]">
+              <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1 text-[12px] leading-snug text-[#4C5459] sm:text-[12.5px]">
                 <span className="whitespace-nowrap">{flight.depAirport}</span>
                 <span className="whitespace-nowrap text-[#616A70]">{flight.depTerminal}</span>
               </div>
@@ -127,15 +139,19 @@ export const FlightTicketCard: React.FC<FlightTicketCardProps> = ({
 
             {/* Arrival */}
             <div className="min-w-0 text-right">
-              <div className="flex flex-col items-end sm:flex-row-reverse sm:items-baseline sm:justify-start sm:gap-2.5">
-                <span className="font-numeral text-[34px] leading-none font-normal tracking-[-0.03em] text-[#171A1D] sm:text-[48px]">
+              <div className="flex flex-col items-end sm:flex-row-reverse sm:items-baseline sm:justify-start sm:gap-2">
+                <span
+                  className={`font-numeral leading-none font-normal tracking-[-0.03em] text-[#171A1D] ${
+                    compact ? 'text-[30px]' : 'text-[34px] sm:text-[48px]'
+                  }`}
+                >
                   {flight.arrTime}
                 </span>
-                <span className="tabular mt-1 text-[11.5px] font-medium tracking-[0.14em] text-[#2B5C4D] sm:mt-0 sm:text-[12.5px]">
+                <span className="tabular mt-1 text-[11.5px] font-medium tracking-[0.14em] text-[#2B5C4D] sm:mt-0 sm:text-[12px]">
                   {flight.arrCode}
                 </span>
               </div>
-              <div className="mt-1.5 flex flex-wrap items-baseline justify-end gap-x-1 text-[12.5px] leading-snug text-[#4C5459] sm:text-[13px]">
+              <div className="mt-1.5 flex flex-wrap items-baseline justify-end gap-x-1 text-[12px] leading-snug text-[#4C5459] sm:text-[12.5px]">
                 <span className="whitespace-nowrap">{flight.arrAirport}</span>
                 <span className="whitespace-nowrap text-[#616A70]">{flight.arrTerminal}</span>
               </div>
@@ -144,7 +160,7 @@ export const FlightTicketCard: React.FC<FlightTicketCardProps> = ({
 
           {/* Only critical hazard warnings show prominently; ordinary notes stay tucked in Details */}
           {flight.warning && (
-            <div className="mt-4 flex items-start gap-2 rounded-[8px] border-l-2 border-[#B4342B] bg-[#FCF4F2] px-3 py-2 text-[12.5px] leading-[1.6] text-[#9E2B23]">
+            <div className="mt-3.5 flex items-start gap-2 rounded-[8px] border border-[#E7CFCB] bg-[#FCF4F2] px-3 py-2 text-[12px] leading-[1.6] text-[#9E2B23]">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B4342B]" />
               <span>{flight.warning}</span>
             </div>

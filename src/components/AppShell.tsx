@@ -33,12 +33,12 @@ export const AppShell: React.FC<AppShellProps> = ({
   onForceRefresh,
   children,
 }) => {
-  const [overHero, setOverHero] = useState(activeTab === 'timeline');
+  const [overHero, setOverHero] = useState(false);
   const [showBackTop, setShowBackTop] = useState(false);
 
   useEffect(() => {
     const updateTone = () => {
-      setShowBackTop(window.scrollY > 900);
+      setShowBackTop(activeTab !== 'timeline' && window.scrollY > 900);
       if (activeTab !== 'timeline') {
         setOverHero(false);
         return;
@@ -47,7 +47,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       if (aperture) {
         setOverHero(aperture.getBoundingClientRect().bottom > 74);
       } else {
-        setOverHero(window.scrollY < 40);
+        setOverHero(false);
       }
     };
     updateTone();
@@ -236,7 +236,13 @@ export const AppShell: React.FC<AppShellProps> = ({
       </header>
 
       {/* Main Content Stage */}
-      <main className={activeTab === 'timeline' ? 'pb-32 lg:pb-24' : 'pt-[68px] pb-32 lg:pb-24'}>
+      <main
+        className={
+          activeTab === 'timeline'
+            ? 'pt-[68px] pb-[68px] md:h-screen md:overflow-hidden md:pb-[56px] lg:pb-0'
+            : 'pt-[68px] pb-32 lg:pb-24'
+        }
+      >
         {children}
       </main>
 

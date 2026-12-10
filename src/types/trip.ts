@@ -65,6 +65,8 @@ export interface TimelineItem {
   transitFromPrev?: string;
   notes?: string;
   mapUrl?: string;
+  lat?: number;
+  lng?: number;
   bookingCode?: string;
   isKeyEvent?: boolean;
   addedBy: TravelerId | 'system';
@@ -105,6 +107,8 @@ export interface WishlistItem {
   holidayNote?: string;
   notes: string;
   mapUrl?: string;
+  lat?: number;
+  lng?: number;
   addedBy: TravelerId | 'curated';
   votes: TravelerId[];
   memos: WishlistMemo[];
