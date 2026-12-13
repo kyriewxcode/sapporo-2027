@@ -526,6 +526,7 @@ const WISH_SCENE_OVERRIDES: Record<string, keyof typeof SCENES> = {
   'w-yozora-jingisukan': 'darumaJingisukan',
   'w-shingen-ramen': 'sapporoMisoRamen',
   'w-uni-yoichiya': 'sankakuKaisendon',
+  'w-uni-yoichiya-otaru': 'sankakuKaisendon',
   'w-kushidori': 'nikkaBar',
   'w-milk-mura': 'satouParfait',
   'w-saera-sando': 'sandriaSando',

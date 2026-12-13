@@ -170,7 +170,7 @@ export const AREA_FALLBACK_COORDS: Record<AreaTag, PlaceGeoInfo> = {
 };
 
 /**
- * Verified GPS coordinates for all 110 curated wishlist spots in Hokkaido.
+ * Verified GPS coordinates for all 111 curated wishlist spots in Hokkaido.
  */
 export const CURATED_PLACE_COORDS: Record<string, PlaceGeoInfo> = {
   // 札幌核心美食 & 体验
@@ -260,6 +260,7 @@ export const CURATED_PLACE_COORDS: Record<string, PlaceGeoInfo> = {
   'w-otaru-naruto': { lat: 43.2003, lng: 140.995, stationHint: 'JR 小樽站步行 7 分' },
   'w-otaru-cruise': { lat: 43.1999, lng: 141.0018, stationHint: '小樽运河中央桥登船口' },
   'w-otaru-suitengu': { lat: 43.1927, lng: 141.0041, stationHint: '堺町通步行上坡 8 分' },
+  'w-uni-yoichiya-otaru': { lat: 43.1952, lng: 141.0042, stationHint: '小樽运河浅草桥步行 3 分' },
 
   // 定山溪
   'w-jozankei': { lat: 42.9669, lng: 141.1635, stationHint: '札幌站巴士约 60–75 分' },
