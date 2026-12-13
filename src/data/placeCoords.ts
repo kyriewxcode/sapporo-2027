@@ -70,10 +70,10 @@ export const REGION_PRESETS: RegionPreset[] = [
   },
   {
     id: 'far',
-    label: '远郊全景',
-    shortHint: '旭山 · 美瑛 · 富良野 · 洞爷 · 二世古',
-    center: [43.18, 141.68],
-    zoom: 8,
+    label: '全岛远郊',
+    shortHint: '旭山 · 美瑛 · 富良野 · 洞爷 · 二世古 · 函馆',
+    center: [42.82, 141.45],
+    zoom: 7,
   },
 ];
 
@@ -148,6 +148,15 @@ export const HOKKAIDO_GEO_HUBS: GeoHub[] = [
     kind: 'region',
     maxZoom: 12,
   },
+  {
+    id: 'hub-hakodate',
+    name: '函馆',
+    sublabel: 'JR 特急北斗约 3h50m',
+    lat: 41.7737,
+    lng: 140.7264,
+    kind: 'region',
+    maxZoom: 11,
+  },
 ];
 
 export const AREA_FALLBACK_COORDS: Record<AreaTag, PlaceGeoInfo> = {
@@ -161,7 +170,7 @@ export const AREA_FALLBACK_COORDS: Record<AreaTag, PlaceGeoInfo> = {
 };
 
 /**
- * Verified GPS coordinates for all 107 curated wishlist spots in Hokkaido.
+ * Verified GPS coordinates for all 110 curated wishlist spots in Hokkaido.
  */
 export const CURATED_PLACE_COORDS: Record<string, PlaceGeoInfo> = {
   // 札幌核心美食 & 体验
@@ -282,6 +291,9 @@ export const CURATED_PLACE_COORDS: Record<string, PlaceGeoInfo> = {
   'w-mitsui-outlet': { lat: 42.9708, lng: 141.4714, stationHint: '札幌站直达巴士约 50 分' },
   'w-usuzan-showashinzan': { lat: 42.539, lng: 140.8603, stationHint: '洞爷湖温泉巴士 15 分 / 道央一日团' },
   'w-rusutsu-nye': { lat: 42.7502, lng: 140.8994, stationHint: '札幌站直达滑雪巴士约 2 小时' },
+  'w-hakodate-kanemori': { lat: 41.7662, lng: 140.7168, stationHint: 'JR 函馆站市电十字街步行 5 分' },
+  'w-hakodate-mt': { lat: 41.759, lng: 140.7042, stationHint: '市电十字街步行 10 分换缆车' },
+  'w-hakodate-morning': { lat: 41.7729, lng: 140.7257, stationHint: 'JR 函馆站南口步行 2 分' },
 };
 
 export function resolveWishlistCoords(wish: WishlistItem): PlaceGeoInfo {

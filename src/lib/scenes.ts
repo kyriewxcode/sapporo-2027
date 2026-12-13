@@ -543,6 +543,10 @@ const WISH_SCENE_OVERRIDES: Record<string, keyof typeof SCENES> = {
   'w-mitsui-outlet': 'sapporoFactory',
   'w-usuzan-showashinzan': 'lakeToya',
   'w-rusutsu-nye': 'nisekoYotei',
+  // 函馆方案 C 专属 3 处场景映射
+  'w-hakodate-kanemori': 'akarengaSnow',
+  'w-hakodate-mt': 'tenguyama',
+  'w-hakodate-morning': 'nijoKaisendon',
 };
 
 export function getWishlistScene(

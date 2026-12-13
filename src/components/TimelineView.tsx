@@ -56,7 +56,11 @@ import {
   resolveWishlistCoords,
   type RegionPreset,
 } from '../data/placeCoords';
-import { DAY_ROUTE_PRESETS, buildDayGoogleMapsDirUrl } from '../lib/routePlanner';
+import {
+  DAY_ROUTE_PRESETS,
+  FULL_TRIP_PLANS,
+  buildDayGoogleMapsDirUrl,
+} from '../lib/routePlanner';
 import { FlightTicketCard } from './FlightTicketCard';
 import { ScenePicture } from './ScenePicture';
 import { TimelineItemModal } from './TimelineItemModal';
@@ -80,6 +84,7 @@ interface TimelineViewProps {
   onPromoteWishlistToDay: (wish: WishlistItem, dayId: string) => void;
   onOptimizeDayRoute: (dayId: string) => void;
   onApplyStarterRoute: (dayId: string, presetId?: string) => void;
+  onApplyFullTripPlan: (planId: string) => void;
   onToggleWishlistVote: (wishId: string) => void;
   onJumpToWishlist: () => void;
 }
@@ -379,6 +384,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   onPromoteWishlistToDay,
   onOptimizeDayRoute,
   onApplyStarterRoute,
+  onApplyFullTripPlan,
   onToggleWishlistVote,
   onJumpToWishlist,
 }) => {
@@ -420,6 +426,8 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   const [reordering, setReordering] = useState(false);
   const [routePickerOpen, setRoutePickerOpen] = useState(false);
   const [selectedPresetByDay, setSelectedPresetByDay] = useState<Record<string, string>>({});
+  const [fullPlanOpen, setFullPlanOpen] = useState(false);
+  const [selectedFullPlanId, setSelectedFullPlanId] = useState<string>(FULL_TRIP_PLANS[0].id);
 
   const listScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -725,20 +733,34 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setFullPlanOpen((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-[7px] border px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
+                  fullPlanOpen
+                    ? 'border-[#2B5972] bg-[#2B5972] text-[#FFFFFF]'
+                    : 'border-[#C5D4DC] bg-[#F2F7FA] text-[#2B5972] hover:border-[#2B5972] hover:bg-[#E5F0F5]'
+                }`}
+                title="一键套用飞书实查 A / B / C / D 整趟 5 天方案"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>四方案</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 className="inline-flex items-center gap-1 rounded-[7px] border border-[#D8DBD4] bg-[#FFFFFF] px-2.5 py-1.5 text-[12px] text-[#4C5459] transition-colors hover:border-[#171A1D] hover:text-[#171A1D]"
               >
                 <Search className="h-3.5 w-3.5" />
-                <span>画册选点</span>
+                <span className="hidden sm:inline">画册选点</span>
+                <span className="sm:hidden">选点</span>
               </button>
               <button
                 id="primary-add-item"
                 type="button"
                 onClick={() => handleOpenAddModal(selectedDay.id)}
-                className="btn-ink inline-flex items-center gap-1 rounded-[7px] px-3 py-1.5 text-[12px]"
+                className="btn-ink inline-flex items-center gap-1 rounded-[7px] px-2.5 py-1.5 text-[12px]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>添加</span>
@@ -859,6 +881,190 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
           ref={listScrollRef}
           className="alpine-scroll flex-1 overflow-y-auto px-3.5 py-4 sm:px-4"
         >
+          {/* FEISHU 4 FULL-TRIP PLANS DECK (A / B / C / D) */}
+          {(fullPlanOpen || (viewMode === 'overview' && totalScheduledNonFlights === 0)) && (() => {
+            const activePlan =
+              FULL_TRIP_PLANS.find((p) => p.id === selectedFullPlanId) || FULL_TRIP_PLANS[0];
+            const planDaysList = trip.days.filter((d) => Boolean(activePlan.days[d.id]));
+
+            return (
+              <section className="mb-4 rounded-[12px] border border-[#C7D5DC] bg-[#F5F8FA] p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Sparkles className="h-4 w-4 text-[#2B5972]" />
+                      <h3 className="text-[13px] font-semibold text-[#171A1D]">
+                        飞书实查 · 5天4晚整趟方案一键套用
+                      </h3>
+                      <span className="rounded-full bg-[#E4EEF3] px-2 py-0.5 text-[10.5px] font-medium text-[#2B5972]">
+                        A / B / C / D 四选一
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11.5px] text-[#525A60]">
+                      已按 2026.12.13 官网实查营业时刻与房态校验，套用保留全部航班且支持一键撤销
+                    </p>
+                  </div>
+                  {fullPlanOpen && (
+                    <button
+                      type="button"
+                      onClick={() => setFullPlanOpen(false)}
+                      className="rounded p-1 text-[#616A70] hover:bg-[#E7EEF2] hover:text-[#171A1D]"
+                      aria-label="收起四方案面板"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* 4 Plan Selector Tabs */}
+                <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                  {FULL_TRIP_PLANS.map((plan) => {
+                    const isActive = plan.id === activePlan.id;
+                    return (
+                      <button
+                        key={plan.id}
+                        type="button"
+                        onClick={() => setSelectedFullPlanId(plan.id)}
+                        className={`flex flex-col items-start rounded-[9px] border px-2.5 py-2 text-left transition-colors ${
+                          isActive
+                            ? 'border-[#171A1D] bg-[#171A1D] text-[#FFFFFF]'
+                            : 'border-[#D5DFE4] bg-[#FFFFFF] text-[#171A1D] hover:border-[#2B5972]'
+                        }`}
+                      >
+                        <div className="flex w-full items-center justify-between gap-1">
+                          <span className="text-[12px] font-semibold">{plan.code}</span>
+                          <span
+                            className={`text-[10px] ${
+                              isActive ? 'text-[#C8D8E0]' : 'text-[#2B5972]'
+                            }`}
+                          >
+                            {plan.hotelMoves.split('（')[0]}
+                          </span>
+                        </div>
+                        <span
+                          className={`mt-0.5 line-clamp-1 text-[10.5px] ${
+                            isActive ? 'text-[#E3ECEF]' : 'text-[#525A60]'
+                          }`}
+                        >
+                          {plan.badge}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Selected Plan Detail Card */}
+                <div className="mt-2.5 rounded-[10px] border border-[#DCE4E8] bg-[#FFFFFF] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div>
+                      <p className="text-[13.5px] font-semibold text-[#171A1D]">
+                        {activePlan.code} · {activePlan.title}
+                      </p>
+                      <p className="mt-0.5 text-[11.5px] text-[#525A60]">{activePlan.subtitle}</p>
+                    </div>
+                    <span className="rounded-full bg-[#EFF5F2] px-2 py-0.5 text-[10.5px] font-medium text-[#2B5C4D]">
+                      {activePlan.feasibility}
+                    </span>
+                  </div>
+
+                  {/* Budget & Hotel Summary */}
+                  <div className="mt-2.5 grid grid-cols-1 gap-1.5 rounded-[8px] bg-[#F7F9F8] p-2.5 text-[11.5px] sm:grid-cols-2">
+                    <div>
+                      <span className="text-[#616A70]">2 人预算（房+交通+团）：</span>
+                      <span className="font-medium text-[#171A1D]">
+                        1间 {activePlan.budget1Room} / 2间 {activePlan.budget2Rooms}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#616A70]">住宿策略：</span>
+                      <span className="font-medium text-[#171A1D]">{activePlan.hotelMoves}</span>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="text-[#616A70]">实查推荐酒店：</span>
+                      <span className="text-[#3E474C]">{activePlan.hotelSummary}</span>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="text-[#B4342B]">优先锁单：</span>
+                      <span className="text-[#4C5459]">{activePlan.bookingFocus}</span>
+                    </div>
+                  </div>
+
+                  {/* 5-Day Compact Preview */}
+                  <div className="mt-2.5 space-y-1.5">
+                    {planDaysList.map((d) => {
+                      const daySpec = activePlan.days[d.id];
+                      const dayColor = DAY_ROUTE_COLORS[d.id] || '#2B5972';
+                      return (
+                        <div
+                          key={d.id}
+                          className="flex items-start gap-2 rounded-[7px] border border-[#EEF1EE] bg-[#FAFBF9] px-2.5 py-1.5 text-[11px]"
+                        >
+                          <div className="flex shrink-0 items-center gap-1 pt-0.5">
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: dayColor }}
+                            />
+                            <span className="font-numeral text-[12.5px] text-[#171A1D]">
+                              {d.dateLabel.replace('/', '.')}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1 text-[#2B5972]">
+                              {daySpec.stops.map((st, idx) => {
+                                const w = trip.wishlist.find((item) => item.id === st.wishId);
+                                const shortTitle = w ? w.title.split(' · ')[0] : st.wishId;
+                                return (
+                                  <React.Fragment key={`${st.wishId}-${idx}`}>
+                                    <span className="rounded bg-[#EDF3F6] px-1.5 py-0.5 text-[10.5px]">
+                                      {st.time} {shortTitle}
+                                    </span>
+                                    {idx < daySpec.stops.length - 1 && (
+                                      <span className="text-[#9AA5AC]">→</span>
+                                    )}
+                                  </React.Fragment>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Action Footer */}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFEFE9] pt-2.5">
+                    <a
+                      href="https://my.feishu.cn/wiki/TIQxwxK96iFiNkkXCqQcpSBRnne"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[11.5px] text-[#2B5972] hover:underline"
+                    >
+                      <span>查看飞书图文详版</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onApplyFullTripPlan(activePlan.id);
+                        setFullPlanOpen(false);
+                        setViewMode('overview');
+                        if (activePlan.id === 'plan-c') {
+                          triggerRegionJump('far');
+                        } else {
+                          triggerRegionJump('all');
+                        }
+                      }}
+                      className="btn-ink inline-flex items-center gap-1.5 rounded-[8px] px-3.5 py-1.5 text-[12px] font-medium"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>一键生成整趟「{activePlan.code}」（全 5 天）</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
+
           {viewMode === 'overview' ? (
             /* ================= 6-DAY OVERVIEW DIGEST ================= */
             <div className="space-y-3 pb-4">
