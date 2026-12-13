@@ -161,7 +161,7 @@ export const AREA_FALLBACK_COORDS: Record<AreaTag, PlaceGeoInfo> = {
 };
 
 /**
- * Verified GPS coordinates for all 72 curated wishlist spots in Hokkaido.
+ * Verified GPS coordinates for all 107 curated wishlist spots in Hokkaido.
  */
 export const CURATED_PLACE_COORDS: Record<string, PlaceGeoInfo> = {
   // 札幌核心美食 & 体验
@@ -206,6 +206,30 @@ export const CURATED_PLACE_COORDS: Record<string, PlaceGeoInfo> = {
   'w-nikka-bar': { lat: 43.0559, lng: 141.3536, stationHint: '薄野站步行 1 分' },
   'w-samurai-curry': { lat: 43.0562, lng: 141.3519, stationHint: '薄野 / 狸小路步行 4 分' },
   'w-curb-market': { lat: 43.0706, lng: 141.3204, stationHint: '二十四轩站步行 7 分' },
+  'w-aoao-sapporo': { lat: 43.0576, lng: 141.3535, stationHint: '大通 / 狸小路 3 丁目 moyuk 4–6F' },
+  'w-takino-suzuran': { lat: 42.9135, lng: 141.387, stationHint: '真驹内站换巴士 30 分' },
+  'w-hitsujigaoka': { lat: 42.999, lng: 141.3944, stationHint: '东丰线福住站换巴士 10 分' },
+  'w-asahiyama-memorial': { lat: 43.0384, lng: 141.3134, stationHint: '圆山公园站巴士 15 分' },
+  'w-maruyama-zoo': { lat: 43.0507, lng: 141.305, stationHint: '圆山公园站步行 15 分' },
+  'w-bankei-ski': { lat: 43.0306, lng: 141.2781, stationHint: '圆山公园站巴士 13 分' },
+  'w-maruyama-walk': { lat: 43.0568, lng: 141.3344, stationHint: '西 18 丁目站步行 4 分' },
+  'w-pokemon-daimaru': { lat: 43.0679, lng: 141.3496, stationHint: 'JR 札幌站大丸百货 8F' },
+  'w-smooch-coffee': { lat: 43.0457, lng: 141.3567, stationHint: '南北线中岛公园站步行 3 分' },
+  'w-utari-robata': { lat: 43.0538, lng: 141.3519, stationHint: '薄野站步行 3 分' },
+  'w-ishida-coffee': { lat: 43.0797, lng: 141.3474, stationHint: '南北线北 18 条站步行 3 分' },
+  'w-mermaid-coffee': { lat: 43.0578, lng: 141.3574, stationHint: '大通站 / 狸小路 1 丁目' },
+  'w-kitakaro-main': { lat: 43.062, lng: 141.3487, stationHint: '大通站步行 5 分' },
+  'w-snow-cheese': { lat: 43.0676, lng: 141.3493, stationHint: 'JR 札幌站大丸百货 B1' },
+  'w-sumiya-yakiniku': { lat: 43.0495, lng: 141.3557, stationHint: '中岛公园站步行 3 分' },
+  'w-yozora-jingisukan': { lat: 43.0556, lng: 141.3526, stationHint: '薄野十字路口大楼 10F' },
+  'w-shingen-ramen': { lat: 43.0523, lng: 141.3476, stationHint: '市电东本愿寺前站步行 3 分' },
+  'w-uni-yoichiya': { lat: 43.054, lng: 141.3496, stationHint: '薄野站步行 4 分' },
+  'w-kushidori': { lat: 43.0557, lng: 141.3544, stationHint: '薄野站步行 2 分' },
+  'w-milk-mura': { lat: 43.0554, lng: 141.3541, stationHint: '薄野站步行 2 分 · 6F' },
+  'w-saera-sando': { lat: 43.0605, lng: 141.3551, stationHint: '大通站 19 号口直连 B3F' },
+  'w-soup-curry-king': { lat: 43.0581, lng: 141.3536, stationHint: '大通站 / 狸小路步行 3 分' },
+  'w-yoshidaya-wagyu': { lat: 43.0566, lng: 141.351, stationHint: '狸小路 5 丁目步行即达' },
+  'w-maruyama-milk': { lat: 43.0556, lng: 141.3218, stationHint: '圆山公园站步行 4 分' },
 
   // 小樽
   'w-otaru-canal': { lat: 43.1984, lng: 141.0018, stationHint: 'JR 小樽站步行 9 分' },
@@ -222,6 +246,11 @@ export const CURATED_PLACE_COORDS: Record<string, PlaceGeoInfo> = {
   'w-otaru-art-base': { lat: 43.1967, lng: 141.002, stationHint: '小樽运河旁步行 2 分' },
   'w-amatou': { lat: 43.1965, lng: 140.9964, stationHint: 'JR 小樽站步行 5 分' },
   'w-otaru-beer': { lat: 43.2007, lng: 141.0013, stationHint: '小樽运河沿岸步行 3 分' },
+  'w-zenibako': { lat: 43.1434, lng: 141.1599, stationHint: 'JR 函馆本线普通车直达（札幌约 28 分）' },
+  'w-funamizaka': { lat: 43.1988, lng: 140.992, stationHint: 'JR 小樽站步行 5 分' },
+  'w-otaru-naruto': { lat: 43.2003, lng: 140.995, stationHint: 'JR 小樽站步行 7 分' },
+  'w-otaru-cruise': { lat: 43.1999, lng: 141.0018, stationHint: '小樽运河中央桥登船口' },
+  'w-otaru-suitengu': { lat: 43.1927, lng: 141.0041, stationHint: '堺町通步行上坡 8 分' },
 
   // 定山溪
   'w-jozankei': { lat: 42.9669, lng: 141.1635, stationHint: '札幌站巴士约 60–75 分' },
@@ -238,6 +267,9 @@ export const CURATED_PLACE_COORDS: Record<string, PlaceGeoInfo> = {
   'w-cts-ramen': { lat: 42.7875, lng: 141.6813, stationHint: '新千岁国内线 3F' },
   'w-cts-omiyage': { lat: 42.787, lng: 141.6805, stationHint: '新千岁国内线 2F' },
   'w-cts-onsen': { lat: 42.788, lng: 141.6818, stationHint: '新千岁国内线 4F' },
+  'w-cts-biei-corn': { lat: 42.7872, lng: 141.6808, stationHint: '新千岁国内线 2F' },
+  'w-cts-calbee-plus': { lat: 42.7877, lng: 141.681, stationHint: '新千岁国内线 2F / 3F' },
+  'w-cts-doraemon': { lat: 42.7882, lng: 141.6815, stationHint: '新千岁国内线 3F 微笑之路' },
 
   // 近郊 & 远郊
   'w-yoichi-nikka': { lat: 43.1856, lng: 140.7923, stationHint: '小樽转 JR 25 分 · 余市站步行 3 分' },
@@ -247,6 +279,9 @@ export const CURATED_PLACE_COORDS: Record<string, PlaceGeoInfo> = {
   'w-asahiyama-zoo': { lat: 43.7685, lng: 142.4796, stationHint: '札幌 JR 特急 + 巴士约 2.5 小时' },
   'w-biei-bluepond': { lat: 43.4935, lng: 142.614, stationHint: '冬季建议报札幌出发一日团' },
   'w-furano-ningle': { lat: 43.3228, lng: 142.3579, stationHint: '冬季建议报札幌出发一日团' },
+  'w-mitsui-outlet': { lat: 42.9708, lng: 141.4714, stationHint: '札幌站直达巴士约 50 分' },
+  'w-usuzan-showashinzan': { lat: 42.539, lng: 140.8603, stationHint: '洞爷湖温泉巴士 15 分 / 道央一日团' },
+  'w-rusutsu-nye': { lat: 42.7502, lng: 140.8994, stationHint: '札幌站直达滑雪巴士约 2 小时' },
 };
 
 export function resolveWishlistCoords(wish: WishlistItem): PlaceGeoInfo {

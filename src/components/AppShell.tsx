@@ -246,7 +246,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         {children}
       </main>
 
-      {/* Quiet Floating Back-to-Top Control (appears after deep scroll across 72-item gallery / folio) */}
+      {/* Quiet Floating Back-to-Top Control (appears after deep scroll across curated gallery / folio) */}
       {showBackTop && (
         <button
           type="button"

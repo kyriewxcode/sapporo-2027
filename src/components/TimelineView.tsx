@@ -1408,7 +1408,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
         </section>
       )}
 
-      {/* SLIDE-OVER CANDIDATE DRAWER (Search & Locate all 72 places) */}
+      {/* SLIDE-OVER CANDIDATE DRAWER (Search & Locate all curated places) */}
       {drawerOpen && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-[#101418]/40 backdrop-blur-[2px]"
