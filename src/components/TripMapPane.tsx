@@ -47,7 +47,6 @@ import {
   type PrecacheProgress,
 } from '../lib/mapTileCache';
 import {
-  DAY_STARTER_ROUTES,
   buildDayGoogleMapsDirUrl,
   buildFallbackLeg,
   fetchRoadRoute,
@@ -99,7 +98,6 @@ interface TripMapPaneProps {
   onEditTimelineItem: (dayId: string, item: TimelineItem) => void;
   onDeleteTimelineItem: (dayId: string, itemId: string) => void;
   onOptimizeDayRoute?: (dayId: string) => void;
-  onApplyStarterRoute?: (dayId: string, presetId?: string) => void;
   routePreview?: MapRoutePreview | null;
   onExitRoutePreview?: () => void;
   autoHideCandidatesNonce?: number;
@@ -287,7 +285,6 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   onEditTimelineItem,
   onDeleteTimelineItem,
   onOptimizeDayRoute,
-  onApplyStarterRoute,
   routePreview = null,
   onExitRoutePreview,
   autoHideCandidatesNonce = 0,
@@ -309,7 +306,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   const precacheAbortRef = useRef<AbortController | null>(null);
   const [basemap, setBasemap] = useState<MapBasemap>('google-zh');
   const [fallbackNotice, setFallbackNotice] = useState(false);
-  const [showCandidates, setShowCandidates] = useState(true);
+  const [showCandidates, setShowCandidates] = useState(false);
   const [showHubs, setShowHubs] = useState(true);
   const [candidateFilter, setCandidateFilter] = useState<CandidateFilter>('全部');
   const [activeRegion, setActiveRegion] = useState<RegionPreset['id']>('sapporo');
@@ -404,6 +401,11 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
     });
     return map;
   }, [trip.days]);
+
+  const unscheduledCount = useMemo(
+    () => trip.wishlist.filter((w) => !scheduledWishlistIds.has(w.id)).length,
+    [trip.wishlist, scheduledWishlistIds],
+  );
 
   const filteredCandidates = useMemo(() => {
     if (routePreview) {
@@ -1338,7 +1340,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
                 title={
                   precaching
                     ? '点击取消离线缓存'
-                    : '预先把札幌、小樽、定山溪、登别、新千岁核心底图存到本机浏览器，二次打开与切换片区 0 延迟且离线可用'
+                    : '预先把札幌、小樽、定山溪、新千岁核心底图存到本机浏览器，二次打开与切换片区 0 延迟且离线可用'
                 }
                 className={`inline-flex items-center gap-1 rounded-[7px] px-2 py-1 text-[11.5px] transition-colors ${
                   precaching
@@ -1468,16 +1470,16 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
               onClick={() => setShowCandidates((v) => !v)}
               className={`inline-flex shrink-0 items-center gap-1 rounded-[7px] px-2 py-1 text-[11.5px] font-medium transition-colors ${
                 showCandidates
-                  ? 'bg-[#F4F6F2] text-[#171A1D]'
-                  : 'bg-[#171A1D] text-[#FFFFFF] hover:bg-[#2B5972]'
+                  ? 'bg-[#171A1D] text-[#FFFFFF]'
+                  : 'text-[#4C5459] hover:bg-[#ECEEE8] hover:text-[#171A1D]'
               }`}
-              title={showCandidates ? '点击隐藏未排入的其余候选点，只看当前路线' : '点击重新显示其余候选点'}
+              title={showCandidates ? '点击隐藏未排入的备选点，只看正式路线' : '点击在地图上叠加显示同路备选点'}
             >
               {showCandidates ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
               <span>
                 {showCandidates
-                  ? `候选点 (${filteredCandidates.length}) · 点此隐藏`
-                  : `已隐藏其余点 · 显示 (${trip.wishlist.length})`}
+                  ? `备选点 (${filteredCandidates.length}) · 点此隐藏`
+                  : `显示备选点 (${unscheduledCount})`}
               </span>
             </button>
 
@@ -1621,22 +1623,12 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
           ) : (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span>
-                点击地图上任意图标查看详情并排入{' '}
+                点击上方「显示备选点」或左侧「添加」排入{' '}
                 <strong className="font-medium text-[#171A1D]">
                   {selectedDay.dateLabel} {selectedDay.tag}
                 </strong>
                 （排满 2 站自动生成真实道路路径）
               </span>
-              {onApplyStarterRoute && DAY_STARTER_ROUTES[selectedDay.id] && (
-                <button
-                  type="button"
-                  onClick={() => onApplyStarterRoute(selectedDay.id)}
-                  className="btn-ink inline-flex shrink-0 items-center gap-1 rounded-[7px] px-2.5 py-1 text-[11.5px] font-medium"
-                >
-                  <Sparkles className="h-3 w-3" />
-                  <span>一键生成推荐路径</span>
-                </button>
-              )}
             </div>
           )}
         </div>

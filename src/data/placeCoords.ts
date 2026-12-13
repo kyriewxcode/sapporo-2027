@@ -7,7 +7,7 @@ export interface PlaceGeoInfo {
 }
 
 export interface RegionPreset {
-  id: 'all' | 'sapporo' | 'otaru' | 'jozankei' | 'noboribetsu' | 'cts' | 'far';
+  id: 'all' | 'sapporo' | 'otaru' | 'jozankei' | 'biei' | 'cts';
   label: string;
   shortHint: string;
   center: [number, number];
@@ -28,10 +28,10 @@ export interface GeoHub {
 export const REGION_PRESETS: RegionPreset[] = [
   {
     id: 'all',
-    label: '道央全览',
-    shortHint: '札幌 · 小樽 · 定山溪 · 登别 · 新千岁',
-    center: [42.96, 141.32],
-    zoom: 9,
+    label: '全程全览',
+    shortHint: '札幌 · 小樽 · 定山溪 · 美瑛 · 新千岁',
+    center: [43.12, 141.65],
+    zoom: 8,
   },
   {
     id: 'sapporo',
@@ -55,11 +55,11 @@ export const REGION_PRESETS: RegionPreset[] = [
     zoom: 13,
   },
   {
-    id: 'noboribetsu',
-    label: '登别',
-    shortHint: 'JR 特急+巴士约 90 分钟',
-    center: [42.497, 141.151],
-    zoom: 15,
+    id: 'biei',
+    label: '美瑛·富良野',
+    shortHint: '元旦一日团 · 青池 · 圣诞树 · 精灵露台',
+    center: [43.42, 142.48],
+    zoom: 10,
   },
   {
     id: 'cts',
@@ -67,13 +67,6 @@ export const REGION_PRESETS: RegionPreset[] = [
     shortHint: 'JR 快速 Airport 37 分钟',
     center: [42.7875, 141.681],
     zoom: 15,
-  },
-  {
-    id: 'far',
-    label: '全岛远郊',
-    shortHint: '旭山 · 美瑛 · 富良野 · 洞爷 · 二世古 · 函馆',
-    center: [42.82, 141.45],
-    zoom: 7,
   },
 ];
 
@@ -140,20 +133,11 @@ export const HOKKAIDO_GEO_HUBS: GeoHub[] = [
     maxZoom: 12,
   },
   {
-    id: 'hub-noboribetsu',
-    name: '登别温泉',
-    sublabel: 'JR+巴士约 90 分',
-    lat: 42.4955,
-    lng: 141.1455,
-    kind: 'region',
-    maxZoom: 12,
-  },
-  {
-    id: 'hub-hakodate',
-    name: '函馆',
-    sublabel: 'JR 特急北斗约 3h50m',
-    lat: 41.7737,
-    lng: 140.7264,
+    id: 'hub-biei',
+    name: '美瑛 · 富良野',
+    sublabel: '元旦一日团约 2.5h',
+    lat: 43.493,
+    lng: 142.614,
     kind: 'region',
     maxZoom: 11,
   },

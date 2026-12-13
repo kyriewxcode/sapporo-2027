@@ -2,12 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { arrayMove } from '@dnd-kit/sortable';
 import { INITIAL_TRIP_STATE, mergeCuratedWishlist } from './data/initialTrip';
 import { resolveWishlistCoords } from './data/placeCoords';
-import {
-  DAY_ROUTE_PRESETS,
-  DAY_STARTER_ROUTES,
-  FULL_TRIP_PLANS,
-  optimizeDayItemsOrder,
-} from './lib/routePlanner';
+import { optimizeDayItemsOrder } from './lib/routePlanner';
 import {
   absorbInviteHash,
   loadLocalCache,
@@ -459,165 +454,6 @@ export function App() {
     );
   };
 
-  const handleApplyStarterRoute = (dayId: string, presetId?: string) => {
-    const presets = DAY_ROUTE_PRESETS[dayId] || [];
-    const template =
-      (presetId ? presets.find((p) => p.id === presetId) : presets[0]) || DAY_STARTER_ROUTES[dayId];
-    if (!template) return;
-    const snapshot = tripRef.current;
-    const targetDay = snapshot.days.find((d) => d.id === dayId);
-    if (!targetDay) return;
-
-    const hasExistingNonFlights = targetDay.items.some((i) => i.kind !== 'flight');
-    const createdItems: TimelineItem[] = [];
-    const addedWishIds = new Set<string>();
-
-    template.stops.forEach((spec) => {
-      const wish = snapshot.wishlist.find((w) => w.id === spec.wishId);
-      if (!wish) return;
-      const coords = resolveWishlistCoords(wish);
-      createdItems.push({
-        id: createId('item'),
-        kind: mapWishCategoryToTimelineKind(wish.category),
-        time: spec.time,
-        endTime: spec.endTime,
-        title: wish.title,
-        subtitle: wish.jpName,
-        area: wish.area,
-        location: wish.jpName || wish.title,
-        notes: [wish.holidayNote, wish.notes].filter(Boolean).join(' · '),
-        mapUrl: wish.mapUrl,
-        lat: coords.lat,
-        lng: coords.lng,
-        addedBy: activeTraveler,
-        wishlistOriginId: wish.id,
-      });
-      addedWishIds.add(wish.id);
-    });
-
-    if (createdItems.length === 0) {
-      showToast('路线模板内未找到可用站点');
-      return;
-    }
-
-    const removedOriginIds = new Set(
-      targetDay.items
-        .filter((i) => i.kind !== 'flight' && i.wishlistOriginId)
-        .map((i) => i.wishlistOriginId!),
-    );
-
-    commitTrip(
-      (prev) => ({
-        ...prev,
-        days: prev.days.map((day) => {
-          if (day.id !== dayId) return day;
-          const flights = day.items.filter((i) => i.kind === 'flight');
-          if (day.id === '2027-01-03') {
-            return { ...day, items: [...createdItems, ...flights] };
-          }
-          return { ...day, items: [...flights, ...createdItems] };
-        }),
-        wishlist: prev.wishlist.map((w) => {
-          if (addedWishIds.has(w.id)) return { ...w, scheduledDayId: dayId };
-          if (hasExistingNonFlights && removedOriginIds.has(w.id) && w.scheduledDayId === dayId) {
-            return { ...w, scheduledDayId: undefined };
-          }
-          return w;
-        }),
-      }),
-      `已为 ${targetDay.dateLabel} 套用「${template.title}」（${createdItems.length} 站）`,
-      {
-        label: '撤销',
-        onClick: () =>
-          commitTrip(() => ({ ...snapshot, version: tripRef.current.version }), '已撤销路线套用'),
-      },
-    );
-  };
-
-  const handleApplyFullTripPlan = (planId: string) => {
-    const plan = FULL_TRIP_PLANS.find((p) => p.id === planId);
-    if (!plan) return;
-
-    const snapshot = tripRef.current;
-    const wishDayMap = new Map<string, string>();
-    let totalStops = 0;
-
-    const nextDays = snapshot.days.map((day) => {
-      const planDay = plan.days[day.id];
-      if (!planDay) return day;
-
-      const flights = day.items.filter((i) => i.kind === 'flight');
-      const createdItems: TimelineItem[] = [];
-
-      planDay.stops.forEach((spec) => {
-        const wish = snapshot.wishlist.find((w) => w.id === spec.wishId);
-        if (!wish) return;
-        const coords = resolveWishlistCoords(wish);
-        createdItems.push({
-          id: createId('item'),
-          kind: mapWishCategoryToTimelineKind(wish.category),
-          time: spec.time,
-          endTime: spec.endTime,
-          title: wish.title,
-          subtitle: wish.jpName,
-          area: wish.area,
-          location: wish.jpName || wish.title,
-          notes: spec.customNote || [wish.holidayNote, wish.notes].filter(Boolean).join(' · '),
-          mapUrl: wish.mapUrl,
-          lat: coords.lat,
-          lng: coords.lng,
-          addedBy: activeTraveler,
-          wishlistOriginId: wish.id,
-        });
-        if (!wishDayMap.has(wish.id)) {
-          wishDayMap.set(wish.id, day.id);
-        }
-        totalStops += 1;
-      });
-
-      const items =
-        day.id === '2027-01-03' ? [...createdItems, ...flights] : [...flights, ...createdItems];
-
-      return {
-        ...day,
-        themeTitle: planDay.themeTitle,
-        holidayTip: planDay.holidayTip,
-        items,
-      };
-    });
-
-    const nextReservations = snapshot.reservations.map((res) => {
-      if (res.id === 'res-hotel-main' && res.status === 'pending' && !res.confirmationCode) {
-        return {
-          ...res,
-          title: `${plan.code} 建议住宿（待填入订单）`,
-          subtitle: `${plan.hotelMoves} · 12/30 — 01/03`,
-          address: plan.hotelSummary,
-          notes: `${plan.bookingFocus}。订好后点击编辑填入酒店日文地址与确认号。`,
-        };
-      }
-      return res;
-    });
-
-    commitTrip(
-      (prev) => ({
-        ...prev,
-        days: nextDays,
-        wishlist: prev.wishlist.map((w) => ({
-          ...w,
-          scheduledDayId: wishDayMap.get(w.id),
-        })),
-        reservations: nextReservations,
-      }),
-      `已整趟生成「${plan.code} · ${plan.title}」（共 ${totalStops} 站，航班已保留）`,
-      {
-        label: '撤销',
-        onClick: () =>
-          commitTrip(() => ({ ...snapshot, version: tripRef.current.version }), '已撤销整趟方案切换'),
-      },
-    );
-  };
-
   const handleToggleWishlistVote = (wishId: string) => {
     commitTrip((prev) => ({
       ...prev,
@@ -852,8 +688,6 @@ export function App() {
             onUpdateDayMeta={handleUpdateDayMeta}
             onPromoteWishlistToDay={handlePromoteWishlistToDay}
             onOptimizeDayRoute={handleOptimizeDayRoute}
-            onApplyStarterRoute={handleApplyStarterRoute}
-            onApplyFullTripPlan={handleApplyFullTripPlan}
             onToggleWishlistVote={handleToggleWishlistVote}
             onJumpToWishlist={() => handleSelectTab('wishlist')}
           />
