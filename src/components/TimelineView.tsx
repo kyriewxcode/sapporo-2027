@@ -64,7 +64,7 @@ import {
 import { FlightTicketCard } from './FlightTicketCard';
 import { ScenePicture } from './ScenePicture';
 import { TimelineItemModal } from './TimelineItemModal';
-import { TripMapPane, type MapSelection } from './TripMapPane';
+import { TripMapPane, type MapRoutePreview, type MapSelection } from './TripMapPane';
 
 interface TimelineViewProps {
   trip: TripState;
@@ -426,8 +426,11 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   const [reordering, setReordering] = useState(false);
   const [routePickerOpen, setRoutePickerOpen] = useState(false);
   const [selectedPresetByDay, setSelectedPresetByDay] = useState<Record<string, string>>({});
+  const [previewingDayPreset, setPreviewingDayPreset] = useState(false);
   const [fullPlanOpen, setFullPlanOpen] = useState(false);
   const [selectedFullPlanId, setSelectedFullPlanId] = useState<string>(FULL_TRIP_PLANS[0].id);
+  const [fullPlanSoloDayId, setFullPlanSoloDayId] = useState<string | null>(null);
+  const [autoHideCandidatesNonce, setAutoHideCandidatesNonce] = useState(0);
 
   const listScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -441,7 +444,117 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
     setNoteDraft(selectedDay.sharedNote);
     setEditingTheme(false);
     setReordering(false);
+    setPreviewingDayPreset(false);
+    setRoutePickerOpen(false);
   }, [selectedDay.id, selectedDay.themeTitle, selectedDay.sharedNote]);
+
+  // Live map preview specification whenever previewing a full plan (A/B/C/D) or a specific day route template
+  const activeMapPreview = useMemo<MapRoutePreview | null>(() => {
+    if (fullPlanOpen) {
+      const plan =
+        FULL_TRIP_PLANS.find((p) => p.id === selectedFullPlanId) || FULL_TRIP_PLANS[0];
+      const days = trip.days
+        .filter((d) => Boolean(plan.days[d.id]) && (!fullPlanSoloDayId || fullPlanSoloDayId === d.id))
+        .map((d) => {
+          const spec = plan.days[d.id];
+          const stops = spec.stops
+            .map((st) => {
+              const wish = trip.wishlist.find((w) => w.id === st.wishId);
+              if (!wish) return null;
+              const coords = resolveWishlistCoords(wish);
+              return {
+                wishId: wish.id,
+                time: st.time,
+                title: wish.title,
+                lat: coords.lat,
+                lng: coords.lng,
+                note: st.customNote,
+              };
+            })
+            .filter((s): s is NonNullable<typeof s> => Boolean(s));
+          return {
+            dayId: d.id,
+            dayNumber: d.dayNumber,
+            dateLabel: d.dateLabel,
+            color: DAY_ROUTE_COLORS[d.id] || '#2B5972',
+            stops,
+          };
+        })
+        .filter((d) => d.stops.length > 0);
+
+      if (days.length === 0) return null;
+      const soloDay = fullPlanSoloDayId
+        ? trip.days.find((d) => d.id === fullPlanSoloDayId)
+        : null;
+      return {
+        kind: 'full-plan',
+        id: `${plan.id}:${fullPlanSoloDayId || 'all'}`,
+        title: soloDay
+          ? `${plan.code} · ${soloDay.dateLabel} 单日路线`
+          : `${plan.code} · ${plan.title}`,
+        subtitle: plan.subtitle,
+        days,
+      };
+    }
+
+    if (viewMode === 'day' && (routePickerOpen || previewingDayPreset)) {
+      const presets = DAY_ROUTE_PRESETS[selectedDay.id];
+      if (!presets || presets.length === 0) return null;
+      const activePreset =
+        presets.find((p) => p.id === selectedPresetByDay[selectedDay.id]) || presets[0];
+      const stops = activePreset.stops
+        .map((st) => {
+          const wish = trip.wishlist.find((w) => w.id === st.wishId);
+          if (!wish) return null;
+          const coords = resolveWishlistCoords(wish);
+          return {
+            wishId: wish.id,
+            time: st.time,
+            title: wish.title,
+            lat: coords.lat,
+            lng: coords.lng,
+            note: st.customNote,
+          };
+        })
+        .filter((s): s is NonNullable<typeof s> => Boolean(s));
+      if (stops.length === 0) return null;
+      return {
+        kind: 'day-preset',
+        id: `${selectedDay.id}:${activePreset.id}`,
+        title: `${selectedDay.dateLabel} · ${activePreset.title}`,
+        subtitle: activePreset.summary,
+        days: [
+          {
+            dayId: selectedDay.id,
+            dayNumber: selectedDay.dayNumber,
+            dateLabel: selectedDay.dateLabel,
+            color: DAY_ROUTE_COLORS[selectedDay.id] || '#2B5972',
+            stops,
+          },
+        ],
+      };
+    }
+
+    return null;
+  }, [
+    fullPlanOpen,
+    selectedFullPlanId,
+    fullPlanSoloDayId,
+    viewMode,
+    routePickerOpen,
+    previewingDayPreset,
+    selectedDay,
+    selectedPresetByDay,
+    trip.days,
+    trip.wishlist,
+  ]);
+
+  const handleExitRoutePreview = () => {
+    setFullPlanOpen(false);
+    setFullPlanSoloDayId(null);
+    setRoutePickerOpen(false);
+    setPreviewingDayPreset(false);
+  };
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -868,6 +981,9 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 onDeleteTimelineItem={onDeleteItem}
                 onOptimizeDayRoute={onOptimizeDayRoute}
                 onApplyStarterRoute={onApplyStarterRoute}
+                routePreview={activeMapPreview}
+                onExitRoutePreview={handleExitRoutePreview}
+                autoHideCandidatesNonce={autoHideCandidatesNonce}
                 focusRequest={focusRequest}
                 regionRequest={regionRequest}
                 compactControls
@@ -901,7 +1017,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                       </span>
                     </div>
                     <p className="mt-0.5 text-[11.5px] text-[#525A60]">
-                      已按 2026.12.13 官网实查营业时刻与房态校验，套用保留全部航班且支持一键撤销
+                      切换标签时右侧地图自动隔离预览并隐藏其余候选点；点击下方任意日期可单独预览该天路线
                     </p>
                   </div>
                   {fullPlanOpen && (
@@ -924,7 +1040,11 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                       <button
                         key={plan.id}
                         type="button"
-                        onClick={() => setSelectedFullPlanId(plan.id)}
+                        onClick={() => {
+                          setSelectedFullPlanId(plan.id);
+                          setFullPlanSoloDayId(null);
+                          setFullPlanOpen(true);
+                        }}
                         className={`flex flex-col items-start rounded-[9px] border px-2.5 py-2 text-left transition-colors ${
                           isActive
                             ? 'border-[#171A1D] bg-[#171A1D] text-[#FFFFFF]'
@@ -989,15 +1109,26 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                     </div>
                   </div>
 
-                  {/* 5-Day Compact Preview */}
+                  {/* 5-Day Compact Preview (click any day row to solo-preview that day on the map) */}
                   <div className="mt-2.5 space-y-1.5">
                     {planDaysList.map((d) => {
                       const daySpec = activePlan.days[d.id];
                       const dayColor = DAY_ROUTE_COLORS[d.id] || '#2B5972';
+                      const isSolo = fullPlanSoloDayId === d.id;
                       return (
-                        <div
+                        <button
                           key={d.id}
-                          className="flex items-start gap-2 rounded-[7px] border border-[#EEF1EE] bg-[#FAFBF9] px-2.5 py-1.5 text-[11px]"
+                          type="button"
+                          onClick={() => {
+                            setFullPlanOpen(true);
+                            setFullPlanSoloDayId((prev) => (prev === d.id ? null : d.id));
+                          }}
+                          className={`flex w-full items-start gap-2 rounded-[7px] border px-2.5 py-1.5 text-left text-[11px] transition-colors ${
+                            isSolo
+                              ? 'border-[#2B5972] bg-[#EDF4F8] ring-1 ring-[#2B5972]/20'
+                              : 'border-[#EEF1EE] bg-[#FAFBF9] hover:border-[#C5D4DC]'
+                          }`}
+                          title={isSolo ? '点击恢复预览全部 5 天' : '点击在地图中仅看这一天的路线'}
                         >
                           <div className="flex shrink-0 items-center gap-1 pt-0.5">
                             <span
@@ -1026,7 +1157,10 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                               })}
                             </div>
                           </div>
-                        </div>
+                          <span className="shrink-0 pt-0.5 text-[10px] font-medium text-[#2B5972]">
+                            {isSolo ? '独显中' : '单看'}
+                          </span>
+                        </button>
                       );
                     })}
                   </div>
@@ -1047,6 +1181,8 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                       onClick={() => {
                         onApplyFullTripPlan(activePlan.id);
                         setFullPlanOpen(false);
+                        setFullPlanSoloDayId(null);
+                        setAutoHideCandidatesNonce((n) => n + 1);
                         setViewMode('overview');
                         if (activePlan.id === 'plan-c') {
                           triggerRegionJump('far');
@@ -1381,12 +1517,13 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                           <button
                             key={preset.id}
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
                               setSelectedPresetByDay((prev) => ({
                                 ...prev,
                                 [selectedDay.id]: preset.id,
-                              }))
-                            }
+                              }));
+                              setPreviewingDayPreset(true);
+                            }}
                             className={`inline-flex items-center gap-1 rounded-[7px] border px-2.5 py-1 text-[11.5px] transition-colors ${
                               isActive
                                 ? 'border-[#2B5972] bg-[#2B5972] font-medium text-[#FFFFFF]'
@@ -1431,23 +1568,48 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] text-[#2B5972]">
-                        {nonFlightCount > 0
-                          ? '切换会保留航班并替换当日站点（支持一键撤销）'
-                          : '生成后自动在地图绘出道路路径（可随时撤销或微调）'}
+                        {previewingDayPreset || routePickerOpen
+                          ? '地图已隔离预览此路线并隐藏其余点（可随时退出预览）'
+                          : nonFlightCount > 0
+                            ? '切换会保留航班并替换当日站点（支持一键撤销）'
+                            : '点击上方路线或「地图预览」可先独显路线再决定'}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onApplyStarterRoute(selectedDay.id, activePreset.id);
-                          setRoutePickerOpen(false);
-                        }}
-                        className="btn-ink inline-flex shrink-0 items-center gap-1 rounded-[8px] px-3 py-1.5 text-[12px] font-medium"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>{nonFlightCount > 0 ? '切换此路线' : '一键生成路径'}</span>
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (previewingDayPreset || routePickerOpen) {
+                              setPreviewingDayPreset(false);
+                              setRoutePickerOpen(false);
+                            } else {
+                              setPreviewingDayPreset(true);
+                            }
+                          }}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-[8px] border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors ${
+                            previewingDayPreset || routePickerOpen
+                              ? 'border-[#2B5972] bg-[#2B5972] text-[#FFFFFF]'
+                              : 'border-[#C5D4DC] bg-[#FFFFFF] text-[#2B5972] hover:border-[#2B5972]'
+                          }`}
+                        >
+                          <MapIcon className="h-3.5 w-3.5" />
+                          <span>{previewingDayPreset || routePickerOpen ? '退出预览' : '地图预览'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onApplyStarterRoute(selectedDay.id, activePreset.id);
+                            setRoutePickerOpen(false);
+                            setPreviewingDayPreset(false);
+                            setAutoHideCandidatesNonce((n) => n + 1);
+                          }}
+                          className="btn-ink inline-flex shrink-0 items-center gap-1 rounded-[8px] px-3 py-1.5 text-[12px] font-medium"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>{nonFlightCount > 0 ? '切换此路线' : '一键生成路径'}</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -1701,6 +1863,9 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
             onDeleteTimelineItem={onDeleteItem}
             onOptimizeDayRoute={onOptimizeDayRoute}
             onApplyStarterRoute={onApplyStarterRoute}
+            routePreview={activeMapPreview}
+            onExitRoutePreview={handleExitRoutePreview}
+            autoHideCandidatesNonce={autoHideCandidatesNonce}
             focusRequest={focusRequest}
             regionRequest={regionRequest}
           />

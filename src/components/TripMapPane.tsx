@@ -63,6 +63,29 @@ export type MapSelection =
   | { type: 'wishlist'; wishId: string }
   | null;
 
+export interface MapRoutePreviewStop {
+  wishId: string;
+  time: string;
+  title: string;
+  lat: number;
+  lng: number;
+  note?: string;
+}
+
+export interface MapRoutePreview {
+  kind: 'full-plan' | 'day-preset';
+  id: string;
+  title: string;
+  subtitle?: string;
+  days: {
+    dayId: string;
+    dayNumber: number;
+    dateLabel: string;
+    color: string;
+    stops: MapRoutePreviewStop[];
+  }[];
+}
+
 interface TripMapPaneProps {
   trip: TripState;
   activeTraveler: TravelerId;
@@ -77,6 +100,9 @@ interface TripMapPaneProps {
   onDeleteTimelineItem: (dayId: string, itemId: string) => void;
   onOptimizeDayRoute?: (dayId: string) => void;
   onApplyStarterRoute?: (dayId: string, presetId?: string) => void;
+  routePreview?: MapRoutePreview | null;
+  onExitRoutePreview?: () => void;
+  autoHideCandidatesNonce?: number;
   focusRequest?: {
     lat: number;
     lng: number;
@@ -262,6 +288,9 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   onDeleteTimelineItem,
   onOptimizeDayRoute,
   onApplyStarterRoute,
+  routePreview = null,
+  onExitRoutePreview,
+  autoHideCandidatesNonce = 0,
   focusRequest,
   regionRequest,
   className = '',
@@ -289,6 +318,32 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   const [precaching, setPrecaching] = useState<PrecacheProgress | null>(null);
   const [computedRoute, setComputedRoute] = useState<ComputedDayRoute | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
+  const [showOtherPinsInPreview, setShowOtherPinsInPreview] = useState(false);
+  const [previewComputedRoute, setPreviewComputedRoute] = useState<ComputedDayRoute | null>(null);
+
+  // Whenever switching to a new route preview, default to hiding all other pins for zero clutter
+  useEffect(() => {
+    setShowOtherPinsInPreview(false);
+  }, [routePreview?.id]);
+
+  // Auto-hide unrelated candidate pins right after applying a generated route/plan
+  useEffect(() => {
+    if (autoHideCandidatesNonce > 0) {
+      setShowCandidates(false);
+    }
+  }, [autoHideCandidatesNonce]);
+
+  const previewWishIds = useMemo(() => {
+    const set = new Set<string>();
+    if (!routePreview) return set;
+    routePreview.days.forEach((d) => d.stops.forEach((s) => set.add(s.wishId)));
+    return set;
+  }, [routePreview]);
+
+  const previewStopCount = useMemo(
+    () => (routePreview ? routePreview.days.reduce((sum, d) => sum + d.stops.length, 0) : 0),
+    [routePreview],
+  );
 
   // Resolve geocoded stops per day
   const geocodedByDay = useMemo(() => {
@@ -351,6 +406,15 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
   }, [trip.days]);
 
   const filteredCandidates = useMemo(() => {
+    if (routePreview) {
+      if (!showOtherPinsInPreview) return [];
+      return trip.wishlist.filter((w) => {
+        if (previewWishIds.has(w.id)) return false;
+        if (candidateFilter === '全部') return true;
+        if (candidateFilter === '双方心动') return w.votes.length === 2;
+        return w.category === candidateFilter;
+      });
+    }
     if (!showCandidates) return [];
     return trip.wishlist.filter((w) => {
       // Hide ones already placed on the currently visible day(s) so pins don't collide
@@ -362,7 +426,17 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
       if (candidateFilter === '双方心动') return w.votes.length === 2;
       return w.category === candidateFilter;
     });
-  }, [trip.wishlist, showCandidates, candidateFilter, scheduledWishlistIds, viewMode, selectedDay.id]);
+  }, [
+    trip.wishlist,
+    showCandidates,
+    candidateFilter,
+    scheduledWishlistIds,
+    viewMode,
+    selectedDay.id,
+    routePreview,
+    showOtherPinsInPreview,
+    previewWishIds,
+  ]);
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -747,7 +821,74 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeDayStopsKey, viewMode]);
 
-  // Render Routes & Scheduled Stops
+  // Auto-frame map cleanly when previewing a specific route or plan
+  const routePreviewKey = useMemo(() => {
+    if (!routePreview) return '';
+    return `${routePreview.id}:${routePreview.days
+      .map((d) => `${d.dayId}(${d.stops.map((s) => s.wishId).join(',')})`)
+      .join('|')}`;
+  }, [routePreview]);
+
+  const fitPreviewRoute = () => {
+    if (!routePreview) return;
+    const pts: [number, number][] = [];
+    routePreview.days.forEach((d) => d.stops.forEach((s) => pts.push([s.lat, s.lng])));
+    if (pts.length > 0) {
+      safeFitPoints(pts, routePreview.days.length === 1 ? 14 : 13);
+    }
+  };
+
+  useEffect(() => {
+    if (!routePreview) return;
+    fitPreviewRoute();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routePreviewKey]);
+
+  // Compute real OSRM road route when previewing a single-day route
+  useEffect(() => {
+    if (!routePreview || routePreview.days.length !== 1) {
+      setPreviewComputedRoute(null);
+      return;
+    }
+    const dayStops = routePreview.days[0].stops;
+    if (dayStops.length < 2) {
+      setPreviewComputedRoute(null);
+      return;
+    }
+
+    const routeStops = dayStops.map((s, idx) => ({
+      id: `${s.wishId}-${idx}`,
+      title: s.title,
+      lat: s.lat,
+      lng: s.lng,
+    }));
+
+    const fallbackLegs = routeStops
+      .slice(0, -1)
+      .map((s, idx) => buildFallbackLeg(s, routeStops[idx + 1]));
+    setPreviewComputedRoute({
+      legs: fallbackLegs,
+      totalDistanceKm: fallbackLegs.reduce((a, l) => a + l.distanceMeters, 0) / 1000,
+      totalDurationMinutes: Math.round(
+        fallbackLegs.reduce((a, l) => a + l.durationSeconds, 0) / 60,
+      ),
+      isRoadExact: false,
+    });
+
+    const controller = new AbortController();
+    fetchRoadRoute(routeStops, controller.signal).then((result) => {
+      if (!controller.signal.aborted) {
+        setPreviewComputedRoute(result);
+      }
+    });
+
+    return () => {
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routePreviewKey]);
+
+  // Render Routes & Scheduled Stops (or isolated Route Preview when previewing a specific route)
   useEffect(() => {
     const routeGroup = routeLayerRef.current;
     const stopGroup = scheduledLayerRef.current;
@@ -755,6 +896,123 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
 
     routeGroup.clearLayers();
     stopGroup.clearLayers();
+
+    if (routePreview) {
+      const isSingleDayPreview = routePreview.days.length === 1;
+
+      if (isSingleDayPreview && previewComputedRoute && previewComputedRoute.legs.length > 0) {
+        previewComputedRoute.legs.forEach((leg) => {
+          const lineColor = leg.mode === 'foot' ? '#2B5C4D' : '#2B5972';
+          L.polyline(leg.coordinates, {
+            color: '#FFFFFF',
+            weight: 7,
+            opacity: 0.94,
+            lineCap: 'round',
+            lineJoin: 'round',
+          }).addTo(routeGroup);
+          L.polyline(leg.coordinates, {
+            color: lineColor,
+            weight: 4,
+            opacity: 0.96,
+            dashArray: leg.mode === 'foot' ? '2 7' : leg.isRoadExact ? undefined : '8 7',
+            lineCap: 'round',
+            lineJoin: 'round',
+          }).addTo(routeGroup);
+
+          const shouldShowLegBadge =
+            !compactControls && (leg.distanceMeters >= 1400 || zoomLevel >= 15);
+          if (shouldShowLegBadge) {
+            const legIcon = L.divIcon({
+              className: 'hokkaido-leg-icon',
+              html: `<div class="hokkaido-leg-badge ${leg.mode === 'foot' ? 'is-foot' : ''}">${escapeHtml(
+                leg.label,
+              )}</div>`,
+              iconSize: [0, 0],
+              iconAnchor: [0, 0],
+            });
+            L.marker(leg.midpoint, {
+              icon: legIcon,
+              interactive: false,
+              zIndexOffset: 380,
+            }).addTo(routeGroup);
+          }
+        });
+      }
+
+      routePreview.days.forEach((day) => {
+        if (day.stops.length === 0) return;
+
+        if (!isSingleDayPreview && day.stops.length >= 2) {
+          const latlngs = day.stops.map((s) => [s.lat, s.lng] as [number, number]);
+          L.polyline(latlngs, {
+            color: '#FFFFFF',
+            weight: 6,
+            opacity: 0.9,
+            lineCap: 'round',
+          }).addTo(routeGroup);
+          L.polyline(latlngs, {
+            color: day.color,
+            weight: 3.5,
+            opacity: 0.95,
+            dashArray: '6 7',
+            lineCap: 'round',
+          }).addTo(routeGroup);
+        }
+
+        day.stops.forEach((stop, idx) => {
+          const isSelected =
+            selection?.type === 'wishlist' && selection.wishId === stop.wishId;
+          const badgeLabel = isSingleDayPreview ? String(idx + 1) : `D${day.dayNumber}`;
+          const shortName = shortenPinLabel(stop.title);
+          const pinBg = isSingleDayPreview ? '#2B5972' : day.color;
+
+          const icon = L.divIcon({
+            className: 'hokkaido-stop-icon',
+            html: `<div class="hokkaido-stop-wrap">
+              <div class="hokkaido-stop-pin ${isSelected ? 'is-selected' : ''}" style="--pin-bg:${pinBg};">
+                <span class="hokkaido-stop-num">${escapeHtml(badgeLabel)}</span>
+              </div>
+              ${
+                !compactControls
+                  ? `<span class="hokkaido-stop-label">${escapeHtml(shortName)}</span>`
+                  : ''
+              }
+            </div>`,
+            iconSize: [120, 62],
+            iconAnchor: [60, 42],
+          });
+
+          const marker = L.marker([stop.lat, stop.lng], {
+            icon,
+            zIndexOffset: isSelected ? 1050 : 620 + idx,
+          });
+
+          marker.bindTooltip(
+            `<div class="hokkaido-tooltip">
+              <span class="hokkaido-tooltip-meta">预览 · ${escapeHtml(day.dateLabel)} ${escapeHtml(
+                stop.time,
+              )}</span>
+              <strong>${escapeHtml(stop.title)}</strong>
+            </div>`,
+            {
+              direction: 'top',
+              offset: [0, -40],
+              opacity: 1,
+              className: 'hokkaido-leaflet-tooltip',
+            },
+          );
+
+          marker.on('click', (e) => {
+            L.DomEvent.stopPropagation(e);
+            onSelect({ type: 'wishlist', wishId: stop.wishId });
+          });
+
+          marker.addTo(stopGroup);
+        });
+      });
+
+      return;
+    }
 
     const daysToRender = viewMode === 'overview' ? trip.days : [selectedDay];
 
@@ -896,6 +1154,8 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
     computedRoute,
     zoomLevel,
     compactControls,
+    routePreview,
+    previewComputedRoute,
   ]);
 
   // Render Enlarged Category-Icon Wishlist Discovery Pins
@@ -1148,8 +1408,60 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
           </div>
         )}
 
-        {/* Row 2: Wishlist Candidate Overlay Filter */}
-        {!compactControls && (
+        {/* Row 2: Route Preview Isolation Banner OR Wishlist Candidate Overlay Filter */}
+        {!compactControls && routePreview ? (
+          <div className="pointer-events-auto flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded-[10px] border border-[#2B5972]/35 bg-[#171A1D]/92 px-2.5 py-1.5 text-[11.5px] text-[#FFFFFF] shadow-[0_4px_14px_rgba(23,26,29,0.2)] backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Route className="h-3.5 w-3.5 shrink-0 text-[#8EC5E0]" />
+              <span className="max-w-[240px] truncate">正在预览：{routePreview.title}</span>
+              <span className="tabular rounded-full bg-[#FFFFFF]/15 px-1.5 py-0.2 text-[10.5px] text-[#D7EAF3]">
+                {previewStopCount} 站
+              </span>
+            </span>
+            <span className="h-3.5 w-px bg-[#FFFFFF]/20" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => setShowOtherPinsInPreview((v) => !v)}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-[6px] px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                showOtherPinsInPreview
+                  ? 'bg-[#FFFFFF]/20 text-[#FFFFFF]'
+                  : 'bg-[#2B5972] text-[#FFFFFF] hover:bg-[#356C8A]'
+              }`}
+              title="切换是否显示路线以外的其余候选点"
+            >
+              {showOtherPinsInPreview ? (
+                <>
+                  <EyeOff className="h-3 w-3" />
+                  <span>隐藏其余点</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3 w-3" />
+                  <span>已隐藏其余点 · 显示</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={fitPreviewRoute}
+              className="inline-flex shrink-0 items-center gap-1 rounded-[6px] px-2 py-0.5 text-[11px] text-[#D7EAF3] transition-colors hover:bg-[#FFFFFF]/15 hover:text-[#FFFFFF]"
+            >
+              <Crosshair className="h-3 w-3" />
+              <span>聚焦</span>
+            </button>
+            {onExitRoutePreview && (
+              <button
+                type="button"
+                onClick={onExitRoutePreview}
+                className="inline-flex shrink-0 items-center gap-0.5 rounded-[6px] px-1.5 py-0.5 text-[11px] text-[#C5CED4] transition-colors hover:bg-[#FFFFFF]/15 hover:text-[#FFFFFF]"
+                aria-label="退出路线预览"
+              >
+                <X className="h-3 w-3" />
+                <span>退出预览</span>
+              </button>
+            )}
+          </div>
+        ) : !compactControls ? (
           <div className="pointer-events-auto no-scrollbar flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-[10px] border border-[#D8DBD4]/95 bg-[#FFFFFF]/92 px-1.5 py-1 shadow-[0_2px_8px_rgba(23,26,29,0.06)] backdrop-blur-md">
             <button
               type="button"
@@ -1157,11 +1469,16 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
               className={`inline-flex shrink-0 items-center gap-1 rounded-[7px] px-2 py-1 text-[11.5px] font-medium transition-colors ${
                 showCandidates
                   ? 'bg-[#F4F6F2] text-[#171A1D]'
-                  : 'text-[#616A70] hover:bg-[#ECEEE8]'
+                  : 'bg-[#171A1D] text-[#FFFFFF] hover:bg-[#2B5972]'
               }`}
+              title={showCandidates ? '点击隐藏未排入的其余候选点，只看当前路线' : '点击重新显示其余候选点'}
             >
               {showCandidates ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-              <span>候选点 ({filteredCandidates.length})</span>
+              <span>
+                {showCandidates
+                  ? `候选点 (${filteredCandidates.length}) · 点此隐藏`
+                  : `已隐藏其余点 · 显示 (${trip.wishlist.length})`}
+              </span>
             </button>
 
             {showCandidates && (
@@ -1201,7 +1518,7 @@ export const TripMapPane: React.FC<TripMapPaneProps> = ({
               </>
             )}
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* OVERVIEW DAY LEGEND (Bottom-Left when no inspector is open) */}
