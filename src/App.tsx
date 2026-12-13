@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { arrayMove } from '@dnd-kit/sortable';
 import { INITIAL_TRIP_STATE, mergeCuratedWishlist } from './data/initialTrip';
 import { resolveWishlistCoords } from './data/placeCoords';
-import { DAY_STARTER_ROUTES, optimizeDayItemsOrder } from './lib/routePlanner';
+import { DAY_ROUTE_PRESETS, DAY_STARTER_ROUTES, optimizeDayItemsOrder } from './lib/routePlanner';
 import {
   absorbInviteHash,
   loadLocalCache,
@@ -454,21 +454,20 @@ export function App() {
     );
   };
 
-  const handleApplyStarterRoute = (dayId: string) => {
-    const template = DAY_STARTER_ROUTES[dayId];
+  const handleApplyStarterRoute = (dayId: string, presetId?: string) => {
+    const presets = DAY_ROUTE_PRESETS[dayId] || [];
+    const template =
+      (presetId ? presets.find((p) => p.id === presetId) : presets[0]) || DAY_STARTER_ROUTES[dayId];
     if (!template) return;
     const snapshot = tripRef.current;
     const targetDay = snapshot.days.find((d) => d.id === dayId);
     if (!targetDay) return;
 
-    const existingOriginIds = new Set(
-      targetDay.items.map((i) => i.wishlistOriginId).filter(Boolean),
-    );
+    const hasExistingNonFlights = targetDay.items.some((i) => i.kind !== 'flight');
     const createdItems: TimelineItem[] = [];
     const addedWishIds = new Set<string>();
 
     template.stops.forEach((spec) => {
-      if (existingOriginIds.has(spec.wishId)) return;
       const wish = snapshot.wishlist.find((w) => w.id === spec.wishId);
       if (!wish) return;
       const coords = resolveWishlistCoords(wish);
@@ -492,34 +491,40 @@ export function App() {
     });
 
     if (createdItems.length === 0) {
-      showToast('这一天已包含推荐路线里的所有站点');
+      showToast('路线模板内未找到可用站点');
       return;
     }
+
+    const removedOriginIds = new Set(
+      targetDay.items
+        .filter((i) => i.kind !== 'flight' && i.wishlistOriginId)
+        .map((i) => i.wishlistOriginId!),
+    );
 
     commitTrip(
       (prev) => ({
         ...prev,
         days: prev.days.map((day) => {
           if (day.id !== dayId) return day;
+          const flights = day.items.filter((i) => i.kind === 'flight');
           if (day.id === '2027-01-03') {
-            const flightIdx = day.items.findIndex((i) => i.kind === 'flight');
-            if (flightIdx >= 0) {
-              const copy = [...day.items];
-              copy.splice(flightIdx, 0, ...createdItems);
-              return { ...day, items: copy };
-            }
+            return { ...day, items: [...createdItems, ...flights] };
           }
-          return { ...day, items: [...day.items, ...createdItems] };
+          return { ...day, items: [...flights, ...createdItems] };
         }),
-        wishlist: prev.wishlist.map((w) =>
-          addedWishIds.has(w.id) ? { ...w, scheduledDayId: dayId } : w,
-        ),
+        wishlist: prev.wishlist.map((w) => {
+          if (addedWishIds.has(w.id)) return { ...w, scheduledDayId: dayId };
+          if (hasExistingNonFlights && removedOriginIds.has(w.id) && w.scheduledDayId === dayId) {
+            return { ...w, scheduledDayId: undefined };
+          }
+          return w;
+        }),
       }),
-      `已为 ${targetDay.dateLabel} 生成 ${createdItems.length} 站推荐路径`,
+      `已为 ${targetDay.dateLabel} 套用「${template.title}」（${createdItems.length} 站）`,
       {
         label: '撤销',
         onClick: () =>
-          commitTrip(() => ({ ...snapshot, version: tripRef.current.version }), '已撤销推荐路径'),
+          commitTrip(() => ({ ...snapshot, version: tripRef.current.version }), '已撤销路线套用'),
       },
     );
   };

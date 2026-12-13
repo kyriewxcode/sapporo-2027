@@ -56,7 +56,7 @@ import {
   resolveWishlistCoords,
   type RegionPreset,
 } from '../data/placeCoords';
-import { DAY_STARTER_ROUTES, buildDayGoogleMapsDirUrl } from '../lib/routePlanner';
+import { DAY_ROUTE_PRESETS, buildDayGoogleMapsDirUrl } from '../lib/routePlanner';
 import { FlightTicketCard } from './FlightTicketCard';
 import { ScenePicture } from './ScenePicture';
 import { TimelineItemModal } from './TimelineItemModal';
@@ -79,7 +79,7 @@ interface TimelineViewProps {
   onUpdateDayMeta: (dayId: string, patch: Partial<Pick<TripDay, 'themeTitle' | 'sharedNote'>>) => void;
   onPromoteWishlistToDay: (wish: WishlistItem, dayId: string) => void;
   onOptimizeDayRoute: (dayId: string) => void;
-  onApplyStarterRoute: (dayId: string) => void;
+  onApplyStarterRoute: (dayId: string, presetId?: string) => void;
   onToggleWishlistVote: (wishId: string) => void;
   onJumpToWishlist: () => void;
 }
@@ -418,6 +418,8 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   const [drawerQuery, setDrawerQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [reordering, setReordering] = useState(false);
+  const [routePickerOpen, setRoutePickerOpen] = useState(false);
+  const [selectedPresetByDay, setSelectedPresetByDay] = useState<Record<string, string>>({});
 
   const listScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -1123,36 +1125,127 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                 </div>
               )}
 
-              {/* One-click Starter Route Card (shown when day has 0 non-flight stops, including Day 1 / Day 5) */}
-              {selectedDay.items.filter((i) => i.kind !== 'flight').length === 0 &&
-                DAY_STARTER_ROUTES[selectedDay.id] && (
+              {/* Xiaohongshu Curated Multi-Route Presets Card */}
+              {(() => {
+                const presets = DAY_ROUTE_PRESETS[selectedDay.id];
+                if (!presets || presets.length === 0) return null;
+                const nonFlightCount = selectedDay.items.filter((i) => i.kind !== 'flight').length;
+                const isExpanded = nonFlightCount === 0 || routePickerOpen;
+                const activePreset =
+                  presets.find((p) => p.id === selectedPresetByDay[selectedDay.id]) || presets[0];
+
+                if (!isExpanded) {
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setRoutePickerOpen(true)}
+                      className="flex w-full items-center justify-between rounded-[10px] border border-[#DCE0D8] bg-[#F7F9F8] px-3 py-2 text-left text-[12px] text-[#2B5972] transition-colors hover:border-[#2B5972] hover:bg-[#EFF5F7]"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <Route className="h-3.5 w-3.5 shrink-0" />
+                        <span>小红书实测路线库 · {presets.length} 套主题方案可切换</span>
+                      </span>
+                      <span className="text-[11px] text-[#616A70]">展开挑路线</span>
+                    </button>
+                  );
+                }
+
+                return (
                   <div className="rounded-[12px] border border-[#C9D8E0] bg-[#F3F7F9] p-3.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#171A1D]">
-                          <Route className="h-4 w-4 shrink-0 text-[#2B5972]" />
-                          <span>{DAY_STARTER_ROUTES[selectedDay.id].title}</span>
-                        </div>
-                        <p className="mt-1 text-[12px] leading-[1.55] text-[#4C5459]">
-                          {DAY_STARTER_ROUTES[selectedDay.id].summary}
-                        </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-[#171A1D]">
+                        <Route className="h-4 w-4 shrink-0 text-[#2B5972]" />
+                        <span>小红书实测路线模板（{presets.length} 套可选）</span>
+                      </div>
+                      {nonFlightCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setRoutePickerOpen(false)}
+                          className="text-[11px] text-[#616A70] hover:text-[#171A1D]"
+                        >
+                          收起
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {presets.map((preset) => {
+                        const isActive = preset.id === activePreset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() =>
+                              setSelectedPresetByDay((prev) => ({
+                                ...prev,
+                                [selectedDay.id]: preset.id,
+                              }))
+                            }
+                            className={`inline-flex items-center gap-1 rounded-[7px] border px-2.5 py-1 text-[11.5px] transition-colors ${
+                              isActive
+                                ? 'border-[#2B5972] bg-[#2B5972] font-medium text-[#FFFFFF]'
+                                : 'border-[#D1DCE2] bg-[#FFFFFF] text-[#3E474C] hover:border-[#2B5972]'
+                            }`}
+                          >
+                            <span
+                              className={`rounded px-1 py-0.2 text-[10px] ${
+                                isActive
+                                  ? 'bg-[#FFFFFF]/20 text-[#FFFFFF]'
+                                  : 'bg-[#EEF4F7] text-[#2B5972]'
+                              }`}
+                            >
+                              {preset.badge}
+                            </span>
+                            <span className="max-w-[200px] truncate">{preset.title}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-2.5 rounded-[9px] border border-[#DCE5EA] bg-[#FFFFFF]/90 p-2.5">
+                      <p className="text-[12.5px] font-medium text-[#171A1D]">{activePreset.title}</p>
+                      <p className="mt-1 text-[11.5px] leading-[1.55] text-[#4C5459]">
+                        {activePreset.summary}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px] text-[#2B5972]">
+                        {activePreset.stops.map((stop, idx) => {
+                          const wish = trip.wishlist.find((w) => w.id === stop.wishId);
+                          const shortName = wish ? wish.title.split(' · ')[0] : stop.wishId;
+                          return (
+                            <React.Fragment key={stop.wishId}>
+                              <span className="rounded-[5px] bg-[#EEF4F7] px-1.5 py-0.5">
+                                {stop.time} {shortName}
+                              </span>
+                              {idx < activePreset.stops.length - 1 && (
+                                <span className="text-[#9AA5AC]">→</span>
+                              )}
+                            </React.Fragment>
+                          );
+                        })}
                       </div>
                     </div>
+
                     <div className="mt-2.5 flex items-center justify-between gap-2">
                       <span className="text-[11px] text-[#2B5972]">
-                        生成后会在右侧地图绘出真实道路路径（可随时撤销或微调）
+                        {nonFlightCount > 0
+                          ? '切换会保留航班并替换当日站点（支持一键撤销）'
+                          : '生成后自动在地图绘出道路路径（可随时撤销或微调）'}
                       </span>
                       <button
                         type="button"
-                        onClick={() => onApplyStarterRoute(selectedDay.id)}
+                        onClick={() => {
+                          onApplyStarterRoute(selectedDay.id, activePreset.id);
+                          setRoutePickerOpen(false);
+                        }}
                         className="btn-ink inline-flex shrink-0 items-center gap-1 rounded-[8px] px-3 py-1.5 text-[12px] font-medium"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
-                        <span>一键生成路径</span>
+                        <span>{nonFlightCount > 0 ? '切换此路线' : '一键生成路径'}</span>
                       </button>
                     </div>
                   </div>
-                )}
+                );
+              })()}
 
               {/* Holiday / Flight Risk Banner */}
               {selectedDay.holidayTip && (

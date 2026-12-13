@@ -326,62 +326,214 @@ export interface StarterRouteStopSpec {
 }
 
 export interface StarterRouteTemplate {
+  id: string;
+  badge: string;
   title: string;
   summary: string;
   stops: StarterRouteStopSpec[];
 }
 
 /**
- * Curated, geographically sequential, New Year holiday-safe starter routes per day.
+ * Curated, geographically sequential, New Year holiday-safe Xiaohongshu route presets per day.
  */
-export const DAY_STARTER_ROUTES: Record<string, StarterRouteTemplate> = {
-  '2026-12-30': {
-    title: '首晚札幌站暖胃与雪灯轻游',
-    summary: '新千岁进城后不折腾，步行串起汤咖喱、大通灯树节与深夜圣代',
-    stops: [
-      { wishId: 'w-okushiba', time: '17:30', endTime: '19:00' },
-      { wishId: 'w-odori', time: '19:20', endTime: '20:30' },
-      { wishId: 'w-parfait', time: '21:00', endTime: '22:00' },
-    ],
-  },
-  '2026-12-31': {
-    title: '大晦日 · 小樽海边雪站到运河一线',
-    summary: '朝里站 → 三角市场 → 小樽运河 → 北一硝子 → LeTAO，从北向南不走回头路',
-    stops: [
-      { wishId: 'w-asari', time: '09:30', endTime: '10:30' },
-      { wishId: 'w-sankaku-letao', time: '11:15', endTime: '12:45' },
-      { wishId: 'w-otaru-canal', time: '13:30', endTime: '15:00' },
-      { wishId: 'w-kitaichi-hall', time: '15:15', endTime: '16:15' },
-      { wishId: 'w-letao-main', time: '16:30', endTime: '17:30' },
-    ],
-  },
-  '2027-01-01': {
-    title: '元旦 · 北海道神宫初诣与藻岩山夜景',
-    summary: '避开元旦商场休业：圆山神宫初诣 → 古民家咖啡 → 藻岩山雪夜 → 薄野烤肉',
-    stops: [
-      { wishId: 'w-jingu', time: '10:00', endTime: '11:45' },
-      { wishId: 'w-morihiko', time: '12:15', endTime: '13:30' },
-      { wishId: 'w-moiwa', time: '16:00', endTime: '18:00' },
-      { wishId: 'w-daruma', time: '19:00', endTime: '20:30' },
-    ],
-  },
-  '2027-01-02': {
-    title: '初卖日 · 定山溪雪见温泉 + 札幌美食',
-    summary: '上午去定山溪泡露天雪见温泉与雪谷吊桥，下午回札幌站逛初卖吃回转寿司',
-    stops: [
-      { wishId: 'w-jozankei', time: '10:00', endTime: '12:30' },
-      { wishId: 'w-jozankei-bridge', time: '12:45', endTime: '13:45' },
-      { wishId: 'w-tanukikoji', time: '16:00', endTime: '18:00' },
-      { wishId: 'w-hanamaru', time: '18:30', endTime: '20:00' },
-    ],
-  },
-  '2027-01-03': {
-    title: '归程日 · 二条市场晨间海鲜与新千岁收官',
-    summary: '退房后逛二条市场，下午提前进新千岁吃拉面道场、买齐伴手礼衔接 19:05 航班',
-    stops: [
-      { wishId: 'w-nijo', time: '09:30', endTime: '11:00' },
-      { wishId: 'w-cts-ramen', time: '15:00', endTime: '16:00' },
-      { wishId: 'w-cts-omiyage', time: '16:00', endTime: '17:00' },
-    ],
-  },
+export const DAY_ROUTE_PRESETS: Record<string, StarterRouteTemplate[]> = {
+  '2026-12-30': [
+    {
+      id: 'd1-xhs-firstlove',
+      badge: '小红书热推',
+      title: '《First Love》冬夜浪漫吃货线',
+      summary: '落地进城轻装出发：站前红砖雪灯 → 薄野《First Love》同款炉端烧 → 牛奶村微醺圣代',
+      stops: [
+        { wishId: 'w-akarenga', time: '17:15', endTime: '18:00' },
+        { wishId: 'w-utari-robata', time: '18:30', endTime: '20:15' },
+        { wishId: 'w-milk-mura', time: '20:45', endTime: '21:45' },
+      ],
+    },
+    {
+      id: 'd1-xhs-aoao',
+      badge: '暴雪暖游',
+      title: '甘虾汤咖喱 + AOAO 都市夜场水族馆',
+      summary: '不惧冬季降雪与晚点弹性：奥芝商店热汤咖喱 → 大通雪灯散步 → 开到 22:00 的 AOAO 企鹅馆',
+      stops: [
+        { wishId: 'w-okushiba', time: '17:30', endTime: '19:00' },
+        { wishId: 'w-odori', time: '19:15', endTime: '20:00' },
+        { wishId: 'w-aoao-sapporo', time: '20:15', endTime: '21:45' },
+      ],
+    },
+    {
+      id: 'd1-xhs-yakiniku',
+      badge: '接地气扫街',
+      title: '美人鱼咖啡 + 狸小路扫货 + 炭や爆汁烧肉',
+      summary: '狸小路有顶棚不怕风雪：先买热拿铁与防滑鞋套，晚上直奔中岛公园旁高性价比盐烤烧肉',
+      stops: [
+        { wishId: 'w-mermaid-coffee', time: '17:15', endTime: '18:00' },
+        { wishId: 'w-tanukikoji', time: '18:10', endTime: '19:30' },
+        { wishId: 'w-sumiya-yakiniku', time: '20:00', endTime: '21:30' },
+      ],
+    },
+  ],
+  '2026-12-31': [
+    {
+      id: 'd2-xhs-zenibako-tenguyama',
+      badge: '小红书顶流',
+      title: '钱函 + 朝里 + 船见坂 + 天狗山《情书》J 人卡点线',
+      summary: 'JR 普通车坐右侧看海：钱函雪滩 → 朝里 → 三角市场/船见坂 → 天狗山 16:00 蓝调 → 夜空烤肉 + 23:00 钟楼跨年',
+      stops: [
+        { wishId: 'w-zenibako', time: '09:00', endTime: '10:00' },
+        { wishId: 'w-asari', time: '10:20', endTime: '10:55' },
+        { wishId: 'w-sankaku-letao', time: '11:20', endTime: '12:40' },
+        { wishId: 'w-funamizaka', time: '12:50', endTime: '13:30' },
+        { wishId: 'w-tenguyama', time: '14:40', endTime: '16:50' },
+        { wishId: 'w-yozora-jingisukan', time: '19:00', endTime: '20:45' },
+        { wishId: 'w-clock-tower', time: '23:00', endTime: '00:30' },
+      ],
+    },
+    {
+      id: 'd2-xhs-otaru-cruise',
+      badge: '慢逛浪漫',
+      title: '小樽煤油灯 + 水天宫 + 运河暖炉游船线',
+      summary: '南小樽一路往北不走回头路：LeTAO/八音盒堂 → 北一煤油灯 → 水天宫高台海景 → 16:00 运河暖炉游船 → 跨年烧鸟',
+      stops: [
+        { wishId: 'w-letao-main', time: '10:30', endTime: '11:30' },
+        { wishId: 'w-kitaichi-hall', time: '11:45', endTime: '12:45' },
+        { wishId: 'w-otaru-suitengu', time: '13:10', endTime: '13:50' },
+        { wishId: 'w-otaru-naruto', time: '14:10', endTime: '15:15' },
+        { wishId: 'w-otaru-cruise', time: '15:45', endTime: '16:40' },
+        { wishId: 'w-kushidori', time: '19:00', endTime: '21:00' },
+      ],
+    },
+    {
+      id: 'd2-xhs-rusutsu-fireworks',
+      badge: '雪地花火',
+      title: '留寿都顶级粉雪 + 20:30 千发跨年烟火',
+      summary: '避开市区除夕提早打烊：直奔世界级三山粉雪度假村，大晦日 20:30 免费看 1,200 发雪地跨年花火',
+      stops: [
+        { wishId: 'w-rusutsu-nye', time: '10:30', endTime: '21:00' },
+      ],
+    },
+  ],
+  '2027-01-01': [
+    {
+      id: 'd3-xhs-nye-zero-miss',
+      badge: '元旦零踩雷',
+      title: '神宫初诣 + 雪中北极熊 + 羊之丘 + 旭山免费蓝调',
+      summary: '100% 避开元旦闭店潮：北海道神宫初诣 → 元旦照常开的圆山动物园与羊之丘 → 免费旭山纪念公园替代休运藻岩山 → 24h 山冈家',
+      stops: [
+        { wishId: 'w-jingu', time: '09:30', endTime: '11:00' },
+        { wishId: 'w-maruyama-zoo', time: '11:15', endTime: '13:00' },
+        { wishId: 'w-hitsujigaoka', time: '14:00', endTime: '15:15' },
+        { wishId: 'w-asahiyama-memorial', time: '16:00', endTime: '17:00' },
+        { wishId: 'w-shingen-ramen', time: '18:30', endTime: '20:00' },
+      ],
+    },
+    {
+      id: 'd3-xhs-snowtube-onsen',
+      badge: '玩雪泡汤',
+      title: '泷野 200 米免费雪圈 + 丰平峡雪见露天汤',
+      summary: '小红书元旦超爽动线：上午国营公园滑免费 200 米雪圈看冰瀑，下午直奔元旦照常营业的定山溪/丰平峡泡雪见汤',
+      stops: [
+        { wishId: 'w-takino-suzuran', time: '09:30', endTime: '12:30' },
+        { wishId: 'w-jozankei', time: '14:00', endTime: '16:30' },
+        { wishId: 'w-jozankei-bridge', time: '16:45', endTime: '17:30' },
+        { wishId: 'w-ramen-yokocho', time: '19:30', endTime: '20:45' },
+      ],
+    },
+    {
+      id: 'd3-xhs-outlet-koganeyu',
+      badge: '元旦血拼',
+      title: '三井奥莱元旦首日买买买 + 小金汤秘境硫磺汤',
+      summary: '全室内恒温不怕暴雪：上午冲元旦照常开（9:30–20:00）的三井奥莱北广岛，下午去百年小金汤泡白浊硫磺雪汤',
+      stops: [
+        { wishId: 'w-mitsui-outlet', time: '10:00', endTime: '14:00' },
+        { wishId: 'w-koganeyu', time: '15:30', endTime: '18:00' },
+        { wishId: 'w-kushidori', time: '19:30', endTime: '21:00' },
+      ],
+    },
+  ],
+  '2027-01-02': [
+    {
+      id: 'd4-xhs-coffee-hatsunuri',
+      badge: '小红书爆款',
+      title: 'Smooch 暴雪咖啡 + 安藤忠雄北菓楼 + 初卖福袋吃货线',
+      summary: '1/2 商场与名店全面复活！中岛公园 4000 赞雪景咖啡 → 北菓楼抢梦不思议泡芙 → 1/2 初卖福袋 → 根室花丸 → 藻岩山/夜圣代',
+      stops: [
+        { wishId: 'w-smooch-coffee', time: '09:30', endTime: '10:30' },
+        { wishId: 'w-kitakaro-main', time: '11:00', endTime: '12:15' },
+        { wishId: 'w-tanukikoji', time: '12:30', endTime: '14:30' },
+        { wishId: 'w-hanamaru', time: '15:00', endTime: '16:30' },
+        { wishId: 'w-moiwa', time: '17:15', endTime: '19:15' },
+        { wishId: 'w-satou-parfait', time: '20:00', endTime: '21:15' },
+      ],
+    },
+    {
+      id: 'd4-xhs-asahiyama-biei',
+      badge: '童话雪景团',
+      title: '旭山企鹅散步 + 美瑛圣诞树 + 精灵露台一日游',
+      summary: '精准卡 1/2 旭山动物园新年首日开园！跟札幌出发一日大巴团把企鹅巡游、孤独圣诞树与雪夜原木屋一次集齐',
+      stops: [
+        { wishId: 'w-asahiyama-zoo', time: '10:30', endTime: '12:45' },
+        { wishId: 'w-biei-bluepond', time: '14:00', endTime: '15:30' },
+        { wishId: 'w-furano-ningle', time: '16:15', endTime: '17:15' },
+        { wishId: 'w-soup-curry-king', time: '20:00', endTime: '21:15' },
+      ],
+    },
+    {
+      id: 'd4-xhs-volcano-lake',
+      badge: '道央大景',
+      title: '登别地狱谷 + 有珠山缆车 + 洞爷湖黄金一日游',
+      summary: '小红书道央王牌包车/拼车线：白雪硫磺火山口 → 昭和新山 & 有珠山高空缆车 → 洞爷湖远望羊蹄山 → 回札幌吃和牛汉堡排',
+      stops: [
+        { wishId: 'w-noboribetsu', time: '10:00', endTime: '11:30' },
+        { wishId: 'w-usuzan-showashinzan', time: '13:00', endTime: '14:45' },
+        { wishId: 'w-toya', time: '15:00', endTime: '16:15' },
+        { wishId: 'w-yoshidaya-wagyu', time: '19:30', endTime: '20:45' },
+      ],
+    },
+    {
+      id: 'd4-xhs-ski-maruyama',
+      badge: '粉雪+美学',
+      title: '盘溪半日滑雪 + 圆山生活美学街区 + 世壱屋海胆',
+      summary: '上午距市区 20 分钟轻滑粉雪，中午吃无明矾海胆丼，下午慢逛 D&Department / Space 1-15 与圆山牛乳白芭菲',
+      stops: [
+        { wishId: 'w-bankei-ski', time: '09:15', endTime: '12:00' },
+        { wishId: 'w-uni-yoichiya', time: '12:45', endTime: '13:45' },
+        { wishId: 'w-maruyama-walk', time: '14:15', endTime: '16:15' },
+        { wishId: 'w-maruyama-milk', time: '16:30', endTime: '17:15' },
+        { wishId: 'w-daruma', time: '18:30', endTime: '20:00' },
+      ],
+    },
+  ],
+  '2027-01-03': [
+    {
+      id: 'd5-xhs-daimaru-cts',
+      badge: '扫货满分',
+      title: '大丸 1/3 初卖抢 SNOW CHEESE + 新千岁 3 小时吃逛收官',
+      summary: '精准卡 1/3 大丸札幌开门抢头轮 SNOW CHEESE & BLUE POND + 宝可梦中心 → 六花亭冰夹心 → 14:30 抵新千岁冲玉米面包、现炸薯条与一幻拉面',
+      stops: [
+        { wishId: 'w-snow-cheese', time: '09:15', endTime: '10:15' },
+        { wishId: 'w-pokemon-daimaru', time: '10:20', endTime: '11:15' },
+        { wishId: 'w-rokkatei-main', time: '11:30', endTime: '12:30' },
+        { wishId: 'w-cts-biei-corn', time: '14:30', endTime: '15:10' },
+        { wishId: 'w-cts-calbee-plus', time: '15:15', endTime: '15:50' },
+        { wishId: 'w-cts-ramen', time: '16:00', endTime: '16:45' },
+      ],
+    },
+    {
+      id: 'd5-xhs-market-onsen',
+      badge: '松弛躺平',
+      title: '二条市场海鲜 + Saera 三明治 + 新千岁 4F 露天温泉',
+      summary: '不赶抢货的松弛返程：清晨海鲜丼 → 地下直连 Saera 帝王蟹水果三明治 → 14:30 到机场先泡 4F 露天雪风汤再逛微笑之路登机',
+      stops: [
+        { wishId: 'w-nijo', time: '09:00', endTime: '10:15' },
+        { wishId: 'w-saera-sando', time: '10:30', endTime: '11:30' },
+        { wishId: 'w-cts-onsen', time: '14:30', endTime: '15:45' },
+        { wishId: 'w-cts-doraemon', time: '15:50', endTime: '16:30' },
+        { wishId: 'w-cts-omiyage', time: '16:30', endTime: '17:10' },
+      ],
+    },
+  ],
 };
+
+export const DAY_STARTER_ROUTES: Record<string, StarterRouteTemplate> = Object.fromEntries(
+  Object.entries(DAY_ROUTE_PRESETS).map(([dayId, presets]) => [dayId, presets[0]]),
+);

@@ -76,7 +76,7 @@ interface TripMapPaneProps {
   onEditTimelineItem: (dayId: string, item: TimelineItem) => void;
   onDeleteTimelineItem: (dayId: string, itemId: string) => void;
   onOptimizeDayRoute?: (dayId: string) => void;
-  onApplyStarterRoute?: (dayId: string) => void;
+  onApplyStarterRoute?: (dayId: string, presetId?: string) => void;
   focusRequest?: {
     lat: number;
     lng: number;
